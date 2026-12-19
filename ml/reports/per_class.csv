@@ -1,0 +1,101 @@
+split,model,species_code,common_name,precision,recall,f1,support
+validation,trained_head,demoiselle_crane,Demoiselle Crane,1.0,1.0,1.0,5
+validation,trained_head,northern_shoveler,Northern Shoveler,1.0,1.0,1.0,5
+validation,trained_head,ruddy_shelduck,Ruddy Shelduck,1.0,1.0,1.0,5
+validation,trained_head,mallard_duck,Mallard,0.8333,1.0,0.9091,5
+validation,trained_head,teal_duck,Common Teal,1.0,0.8,0.8889,5
+validation,trained_head,glossy_ibis,Glossy Ibis,1.0,1.0,1.0,5
+validation,trained_head,asian_openbill_stork,Asian Openbill,1.0,1.0,1.0,5
+validation,trained_head,lesser_adjutant,Lesser Adjutant,1.0,1.0,1.0,5
+validation,trained_head,dalmatian_pelican,Dalmatian Pelican,1.0,1.0,1.0,5
+validation,trained_head,spoon_biled_sandpiper,Spoon-billed Sandpiper,1.0,1.0,1.0,5
+validation,trained_head,bar_tailed_godwit,Bar-tailed Godwit,1.0,1.0,1.0,5
+validation,trained_head,grey_plover,Grey Plover,1.0,1.0,1.0,5
+validation,trained_head,dunlin,Dunlin,1.0,1.0,1.0,5
+validation,trained_head,black_necked_grebe,Black-necked Grebe,1.0,1.0,1.0,5
+validation,trained_head,squacco_heron,Squacco Heron,1.0,1.0,1.0,5
+validation,trained_head,chinese_pond_heron,Chinese Pond Heron,1.0,1.0,1.0,5
+validation,trained_head,white_breasted_waterhen,White-breasted Waterhen,1.0,1.0,1.0,5
+validation,trained_head,himalayan_bluetail,Himalayan Bluetail,1.0,1.0,1.0,5
+validation,trained_head,forest_wagtail,Forest Wagtail,1.0,1.0,1.0,5
+validation,trained_head,barn_swallow,Barn Swallow,1.0,1.0,1.0,5
+validation,trained_head,hoopoes,Eurasian Hoopoe,1.0,1.0,1.0,5
+validation,trained_head,indian_roller,Indian Roller,1.0,1.0,1.0,5
+validation,trained_head,asian_green_bee_eater,Green Bee-eater,1.0,1.0,1.0,5
+validation,trained_head,indian_bustard,Great Indian Bustard,1.0,1.0,1.0,5
+validation,trained_head,indian_vulture,Indian Vulture,1.0,1.0,1.0,5
+validation,zero_shot,demoiselle_crane,Demoiselle Crane,1.0,1.0,1.0,5
+validation,zero_shot,northern_shoveler,Northern Shoveler,1.0,1.0,1.0,5
+validation,zero_shot,ruddy_shelduck,Ruddy Shelduck,1.0,1.0,1.0,5
+validation,zero_shot,mallard_duck,Mallard,0.8333,1.0,0.9091,5
+validation,zero_shot,teal_duck,Common Teal,1.0,0.8,0.8889,5
+validation,zero_shot,glossy_ibis,Glossy Ibis,1.0,1.0,1.0,5
+validation,zero_shot,asian_openbill_stork,Asian Openbill,1.0,1.0,1.0,5
+validation,zero_shot,lesser_adjutant,Lesser Adjutant,1.0,1.0,1.0,5
+validation,zero_shot,dalmatian_pelican,Dalmatian Pelican,1.0,1.0,1.0,5
+validation,zero_shot,spoon_biled_sandpiper,Spoon-billed Sandpiper,1.0,1.0,1.0,5
+validation,zero_shot,bar_tailed_godwit,Bar-tailed Godwit,1.0,1.0,1.0,5
+validation,zero_shot,grey_plover,Grey Plover,1.0,1.0,1.0,5
+validation,zero_shot,dunlin,Dunlin,1.0,1.0,1.0,5
+validation,zero_shot,black_necked_grebe,Black-necked Grebe,1.0,1.0,1.0,5
+validation,zero_shot,squacco_heron,Squacco Heron,1.0,1.0,1.0,5
+validation,zero_shot,chinese_pond_heron,Chinese Pond Heron,1.0,1.0,1.0,5
+validation,zero_shot,white_breasted_waterhen,White-breasted Waterhen,1.0,1.0,1.0,5
+validation,zero_shot,himalayan_bluetail,Himalayan Bluetail,1.0,1.0,1.0,5
+validation,zero_shot,forest_wagtail,Forest Wagtail,1.0,1.0,1.0,5
+validation,zero_shot,barn_swallow,Barn Swallow,1.0,1.0,1.0,5
+validation,zero_shot,hoopoes,Eurasian Hoopoe,1.0,1.0,1.0,5
+validation,zero_shot,indian_roller,Indian Roller,1.0,1.0,1.0,5
+validation,zero_shot,asian_green_bee_eater,Green Bee-eater,1.0,1.0,1.0,5
+validation,zero_shot,indian_bustard,Great Indian Bustard,1.0,1.0,1.0,5
+validation,zero_shot,indian_vulture,Indian Vulture,1.0,1.0,1.0,5
+test,trained_head,demoiselle_crane,Demoiselle Crane,1.0,1.0,1.0,5
+test,trained_head,northern_shoveler,Northern Shoveler,1.0,1.0,1.0,5
+test,trained_head,ruddy_shelduck,Ruddy Shelduck,1.0,1.0,1.0,5
+test,trained_head,mallard_duck,Mallard,1.0,1.0,1.0,5
+test,trained_head,teal_duck,Common Teal,1.0,1.0,1.0,5
+test,trained_head,glossy_ibis,Glossy Ibis,1.0,1.0,1.0,5
+test,trained_head,asian_openbill_stork,Asian Openbill,1.0,1.0,1.0,5
+test,trained_head,lesser_adjutant,Lesser Adjutant,1.0,1.0,1.0,5
+test,trained_head,dalmatian_pelican,Dalmatian Pelican,1.0,1.0,1.0,5
+test,trained_head,spoon_biled_sandpiper,Spoon-billed Sandpiper,1.0,1.0,1.0,5
+test,trained_head,bar_tailed_godwit,Bar-tailed Godwit,1.0,1.0,1.0,5
+test,trained_head,grey_plover,Grey Plover,1.0,1.0,1.0,5
+test,trained_head,dunlin,Dunlin,1.0,1.0,1.0,5
+test,trained_head,black_necked_grebe,Black-necked Grebe,1.0,1.0,1.0,5
+test,trained_head,squacco_heron,Squacco Heron,1.0,1.0,1.0,5
+test,trained_head,chinese_pond_heron,Chinese Pond Heron,1.0,1.0,1.0,5
+test,trained_head,white_breasted_waterhen,White-breasted Waterhen,1.0,1.0,1.0,5
+test,trained_head,himalayan_bluetail,Himalayan Bluetail,1.0,1.0,1.0,5
+test,trained_head,forest_wagtail,Forest Wagtail,1.0,1.0,1.0,5
+test,trained_head,barn_swallow,Barn Swallow,1.0,1.0,1.0,5
+test,trained_head,hoopoes,Eurasian Hoopoe,1.0,1.0,1.0,5
+test,trained_head,indian_roller,Indian Roller,1.0,1.0,1.0,5
+test,trained_head,asian_green_bee_eater,Green Bee-eater,1.0,1.0,1.0,5
+test,trained_head,indian_bustard,Great Indian Bustard,1.0,1.0,1.0,5
+test,trained_head,indian_vulture,Indian Vulture,1.0,1.0,1.0,5
+test,zero_shot,demoiselle_crane,Demoiselle Crane,1.0,1.0,1.0,5
+test,zero_shot,northern_shoveler,Northern Shoveler,0.8333,1.0,0.9091,5
+test,zero_shot,ruddy_shelduck,Ruddy Shelduck,1.0,1.0,1.0,5
+test,zero_shot,mallard_duck,Mallard,1.0,1.0,1.0,5
+test,zero_shot,teal_duck,Common Teal,1.0,0.8,0.8889,5
+test,zero_shot,glossy_ibis,Glossy Ibis,1.0,1.0,1.0,5
+test,zero_shot,asian_openbill_stork,Asian Openbill,1.0,1.0,1.0,5
+test,zero_shot,lesser_adjutant,Lesser Adjutant,1.0,1.0,1.0,5
+test,zero_shot,dalmatian_pelican,Dalmatian Pelican,1.0,1.0,1.0,5
+test,zero_shot,spoon_biled_sandpiper,Spoon-billed Sandpiper,1.0,1.0,1.0,5
+test,zero_shot,bar_tailed_godwit,Bar-tailed Godwit,1.0,1.0,1.0,5
+test,zero_shot,grey_plover,Grey Plover,1.0,1.0,1.0,5
+test,zero_shot,dunlin,Dunlin,1.0,1.0,1.0,5
+test,zero_shot,black_necked_grebe,Black-necked Grebe,1.0,1.0,1.0,5
+test,zero_shot,squacco_heron,Squacco Heron,0.8333,1.0,0.9091,5
+test,zero_shot,chinese_pond_heron,Chinese Pond Heron,1.0,0.8,0.8889,5
+test,zero_shot,white_breasted_waterhen,White-breasted Waterhen,1.0,1.0,1.0,5
+test,zero_shot,himalayan_bluetail,Himalayan Bluetail,1.0,1.0,1.0,5
+test,zero_shot,forest_wagtail,Forest Wagtail,1.0,1.0,1.0,5
+test,zero_shot,barn_swallow,Barn Swallow,1.0,1.0,1.0,5
+test,zero_shot,hoopoes,Eurasian Hoopoe,1.0,1.0,1.0,5
+test,zero_shot,indian_roller,Indian Roller,1.0,1.0,1.0,5
+test,zero_shot,asian_green_bee_eater,Green Bee-eater,1.0,1.0,1.0,5
+test,zero_shot,indian_bustard,Great Indian Bustard,1.0,1.0,1.0,5
+test,zero_shot,indian_vulture,Indian Vulture,1.0,1.0,1.0,5

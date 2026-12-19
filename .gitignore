@@ -70,3 +70,16 @@ Desktop.ini
 *.keystore
 *.p12
 *.pem
+
+# BirdSight ML datasets, caches, and weights
+ml/data/processed/embeddings/
+ml/data/external_test/
+ml/data/processed/birds525/
+ml/data/unknown/
+ml/data/audio_test/
+ml/models/*.joblib
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/

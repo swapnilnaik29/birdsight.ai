@@ -1,0 +1,26 @@
+species:
+  - {species_code: demoiselle_crane, common_name: Demoiselle Crane, scientific_name: Grus virgo, sensitive: false, birds525_label: DEMOISELLE CRANE}
+  - {species_code: northern_shoveler, common_name: Northern Shoveler, scientific_name: Spatula clypeata, sensitive: false, birds525_label: NORTHERN SHOVELER}
+  - {species_code: ruddy_shelduck, common_name: Ruddy Shelduck, scientific_name: Tadorna ferruginea, sensitive: false, birds525_label: RUDDY SHELDUCK}
+  - {species_code: mallard_duck, common_name: Mallard, scientific_name: Anas platyrhynchos, sensitive: false, birds525_label: MALLARD DUCK}
+  - {species_code: teal_duck, common_name: Common Teal, scientific_name: Anas crecca, sensitive: false, birds525_label: TEAL DUCK}
+  - {species_code: glossy_ibis, common_name: Glossy Ibis, scientific_name: Plegadis falcinellus, sensitive: false, birds525_label: GLOSSY IBIS}
+  - {species_code: asian_openbill_stork, common_name: Asian Openbill, scientific_name: Anastomus oscitans, sensitive: false, birds525_label: ASIAN OPENBILL STORK}
+  - {species_code: lesser_adjutant, common_name: Lesser Adjutant, scientific_name: Leptoptilos javanicus, sensitive: false, birds525_label: LESSER ADJUTANT}
+  - {species_code: dalmatian_pelican, common_name: Dalmatian Pelican, scientific_name: Pelecanus crispus, sensitive: false, birds525_label: DALMATIAN PELICAN}
+  - {species_code: spoon_biled_sandpiper, common_name: Spoon-billed Sandpiper, scientific_name: Calidris pygmaea, sensitive: true, birds525_label: SPOON BILED SANDPIPER}
+  - {species_code: bar_tailed_godwit, common_name: Bar-tailed Godwit, scientific_name: Limosa lapponica, sensitive: false, birds525_label: BAR-TAILED GODWIT}
+  - {species_code: grey_plover, common_name: Grey Plover, scientific_name: Pluvialis squatarola, sensitive: false, birds525_label: GREY PLOVER}
+  - {species_code: dunlin, common_name: Dunlin, scientific_name: Calidris alpina, sensitive: false, birds525_label: DUNLIN}
+  - {species_code: black_necked_grebe, common_name: Black-necked Grebe, scientific_name: Podiceps nigricollis, sensitive: false, birds525_label: BLACK-NECKED GREBE}
+  - {species_code: squacco_heron, common_name: Squacco Heron, scientific_name: Ardeola ralloides, sensitive: false, birds525_label: SQUACCO HERON}
+  - {species_code: chinese_pond_heron, common_name: Chinese Pond Heron, scientific_name: Ardeola bacchus, sensitive: false, birds525_label: CHINESE POND HERON}
+  - {species_code: white_breasted_waterhen, common_name: White-breasted Waterhen, scientific_name: Amaurornis phoenicurus, sensitive: false, birds525_label: WHITE BREASTED WATERHEN}
+  - {species_code: himalayan_bluetail, common_name: Himalayan Bluetail, scientific_name: Tarsiger rufilatus, sensitive: false, birds525_label: HIMALAYAN BLUETAIL}
+  - {species_code: forest_wagtail, common_name: Forest Wagtail, scientific_name: Dendronanthus indicus, sensitive: false, birds525_label: FOREST WAGTAIL}
+  - {species_code: barn_swallow, common_name: Barn Swallow, scientific_name: Hirundo rustica, sensitive: false, birds525_label: BARN SWALLOW}
+  - {species_code: hoopoes, common_name: Eurasian Hoopoe, scientific_name: Upupa epops, sensitive: false, birds525_label: HOOPOES}
+  - {species_code: indian_roller, common_name: Indian Roller, scientific_name: Coracias benghalensis, sensitive: false, birds525_label: INDIAN ROLLER}
+  - {species_code: asian_green_bee_eater, common_name: Green Bee-eater, scientific_name: Merops orientalis, sensitive: false, birds525_label: ASIAN GREEN BEE EATER}
+  - {species_code: indian_bustard, common_name: Great Indian Bustard, scientific_name: Ardeotis nigriceps, sensitive: true, birds525_label: INDIAN BUSTARD}
+  - {species_code: indian_vulture, common_name: Indian Vulture, scientific_name: Gyps indicus, sensitive: true, birds525_label: INDIAN VULTURE}
