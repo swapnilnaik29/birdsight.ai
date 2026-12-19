@@ -1,0 +1,45 @@
+seed: 42
+batch_size: 32
+max_train_per_class: 60
+image:
+  model_id: hf-hub:imageomics/bioclip-2
+  model_name: bioclip-2 + logreg
+  min_confidence: 0.95
+  possible_confidence: 0.60
+  c_candidates:
+  - 1
+  - 5
+  - 20
+  - 100
+  - 500
+  - 1000
+  max_iter: 2000
+  zero_shot_prompt_template: a photo of {scientific_name}
+  max_image_size_mb: 20.0
+  allowed_extensions:
+  - .jpg
+  - .jpeg
+  - .png
+  - .webp
+audio:
+  model_name: birdnet-3.0-onnx
+  open_set: true
+  min_confidence: 0.5
+  possible_confidence: 0.2
+  max_duration_s: 60.0
+  max_audio_size_mb: 50.0
+  use_geo_filter: false
+  default_lat: 20.5937
+  default_lon: 78.9629
+  default_week: null
+  geo_min_confidence: 0.03
+paths:
+  species_file: ml/configs/species.yaml
+  audio_map_file: ml/configs/audio_species_map.yaml
+  data_dir: ml/data/processed/birds525
+  fallback_data_dir: ml/data/processed
+  external_test_dir: ml/data/external_test
+  unknown_dir: ml/data/unknown
+  embeddings_dir: ml/data/processed/embeddings
+  model_head_path: ml/models/image_head.joblib
+  reports_dir: ml/reports

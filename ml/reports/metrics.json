@@ -1,0 +1,85 @@
+{
+  "model_name": "bioclip-2 + logreg",
+  "embedder_id": "hf-hub:imageomics/bioclip-2",
+  "best_C": 100.0,
+  "num_classes": 25,
+  "splits": {
+    "validation": {
+      "trained_head": {
+        "samples": 125,
+        "top1": 0.992,
+        "top3": 0.992,
+        "macro_f1": 0.9919
+      },
+      "zero_shot": {
+        "samples": 125,
+        "top1": 0.992,
+        "top3": 0.992,
+        "macro_f1": 0.9919
+      }
+    },
+    "test": {
+      "trained_head": {
+        "samples": 125,
+        "top1": 1.0,
+        "top3": 1.0,
+        "macro_f1": 1.0
+      },
+      "zero_shot": {
+        "samples": 125,
+        "top1": 0.984,
+        "top3": 1.0,
+        "macro_f1": 0.9838
+      }
+    }
+  },
+  "threshold_selection": {
+    "target_accepted_accuracy": 0.95,
+    "target_min_coverage": 0.8,
+    "threshold_updated_in_config": true,
+    "chosen_min_confidence": 0.95,
+    "validation": {
+      "threshold": 0.95,
+      "coverage": 1.0,
+      "accepted_count": 125,
+      "total_count": 125,
+      "accepted_accuracy": 0.992
+    },
+    "test": {
+      "threshold": 0.95,
+      "coverage": 0.976,
+      "accepted_count": 122,
+      "total_count": 125,
+      "accepted_accuracy": 1.0
+    },
+    "external_test": null
+  },
+  "external_test": null,
+  "open_set": {
+    "min_known_coverage": 0.9,
+    "threshold_updated_in_config": true,
+    "chosen_min_confidence": 0.95,
+    "unknown_validation_samples": 200,
+    "unknown_test_samples": 200,
+    "validation": {
+      "threshold": 0.95,
+      "known_coverage": 1.0,
+      "known_accepted_acc": 0.992,
+      "unknown_rejection_rate": 1.0
+    },
+    "test": {
+      "threshold": 0.95,
+      "known_coverage": 0.976,
+      "known_accepted_acc": 1.0,
+      "unknown_rejection_rate": 0.995
+    }
+  },
+  "most_confused_pairs_test": [],
+  "artifacts": {
+    "confusion_matrix_png": "D:\\My_Projects\\birdsight.ai\\ml\\reports\\confusion_matrix.png",
+    "per_class_csv": "D:\\My_Projects\\birdsight.ai\\ml\\reports\\per_class.csv",
+    "threshold_sweep_csv": "D:\\My_Projects\\birdsight.ai\\ml\\reports\\threshold_sweep.csv",
+    "threshold_sweep_open_set_csv": "D:\\My_Projects\\birdsight.ai\\ml\\reports\\threshold_sweep_open_set.csv",
+    "open_set_threshold_curve_png": "D:\\My_Projects\\birdsight.ai\\ml\\reports\\open_set_threshold_curve.png"
+  }
+}

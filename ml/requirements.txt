@@ -1,0 +1,12 @@
+torch
+torchvision
+open_clip_torch
+pillow
+numpy
+scikit-learn
+pandas
+matplotlib
+joblib
+pyyaml
+pydantic>=2
+tqdm
