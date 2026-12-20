@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import logging
 import tempfile
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 
 from app.badges import evaluate_and_award_badges
 from app.database import db_session
@@ -19,6 +20,11 @@ from app.schemas import (
     PredictionCandidate,
 )
 from app.species_catalog import get_species_image_url
+from services.aws.config import aws_settings
+from services.database import get_repository
+from services.inference.queues import enqueue_inference_job
+from services.storage import get_storage_backend
+from services.storage.base import build_upload_key
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/identify", tags=["identify"])
@@ -252,3 +258,122 @@ def identify_audio_endpoint(
         details=details,
         newly_awarded_badges=newly_awarded,
     )
+
+
+def _enqueue_async_job(
+    *,
+    kind: str,
+    file: UploadFile,
+    request: Request,
+    current_user: dict | None,
+) -> dict:
+    filename = file.filename or (f"upload.jpg" if kind == "image" else "recording.wav")
+    suffix = Path(filename).suffix.lower() or (".jpg" if kind == "image" else ".wav")
+    allowed = _ALLOWED_IMAGE_EXTS if kind == "image" else _ALLOWED_AUDIO_EXTS
+    max_bytes = _MAX_IMAGE_BYTES if kind == "image" else _MAX_AUDIO_BYTES
+    if suffix not in allowed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported {kind} format '{suffix}'. Allowed: {sorted(allowed)}",
+        )
+    if not aws_settings.is_aws_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Async queue inference requires AWS_MODE=localstack or AWS_MODE=aws.",
+        )
+
+    data = file.file.read(max_bytes + 1)
+    if not data or len(data) > max_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Uploaded {kind} file is empty or exceeds size limit.",
+        )
+
+    if kind == "audio":
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            tmp.write(data)
+            tmp_probe = Path(tmp.name)
+        try:
+            duration_s = _probe_audio_duration_s(tmp_probe)
+        finally:
+            tmp_probe.unlink(missing_ok=True)
+        if duration_s is not None and duration_s > MAX_AUDIO_DURATION_SECONDS:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"Audio clip is {duration_s:.1f}s long. "
+                    f"Please record up to {int(MAX_AUDIO_DURATION_SECONDS)} seconds."
+                ),
+            )
+
+    job_id = str(uuid.uuid4())
+    corr_id = getattr(request.state, "correlation_id", job_id)
+    object_key = build_upload_key(kind, job_id, suffix)
+    storage = get_storage_backend()
+    storage.put_bytes(object_key, data, content_type=file.content_type or "application/octet-stream")
+
+    now = datetime.now(timezone.utc).isoformat()
+    repo = get_repository()
+    job = repo.create_inference_job(
+        {
+            "job_id": job_id,
+            "user_id": current_user["id"] if current_user else None,
+            "kind": kind,
+            "status": "pending",
+            "object_key": object_key,
+            "correlation_id": corr_id,
+            "created_at": now,
+            "updated_at": now,
+        }
+    )
+    enqueue_inference_job(
+        job_id=job_id,
+        kind=kind,
+        object_key=object_key,
+        correlation_id=corr_id,
+        user_id=current_user["id"] if current_user else None,
+    )
+    return {
+        "job_id": job["job_id"],
+        "kind": job["kind"],
+        "status": job["status"],
+        "correlation_id": corr_id,
+    }
+
+
+@router.post("/image/async", status_code=status.HTTP_202_ACCEPTED)
+def identify_image_async(
+    request: Request,
+    file: UploadFile = File(...),
+    current_user: dict | None = Depends(get_optional_user),
+) -> dict:
+    """Queue an asynchronous image identification job via S3 + SQS."""
+    return _enqueue_async_job(kind="image", file=file, request=request, current_user=current_user)
+
+
+@router.post("/audio/async", status_code=status.HTTP_202_ACCEPTED)
+def identify_audio_async(
+    request: Request,
+    file: UploadFile = File(...),
+    current_user: dict | None = Depends(get_optional_user),
+) -> dict:
+    """Queue an asynchronous audio identification job via S3 + SQS."""
+    return _enqueue_async_job(kind="audio", file=file, request=request, current_user=current_user)
+
+
+@router.get("/jobs/{job_id}")
+def get_inference_job_status(job_id: str) -> dict:
+    """Retrieve honest status and result of an asynchronous inference job."""
+    repo = get_repository()
+    job = repo.get_inference_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inference job not found.")
+    return {
+        "job_id": job["job_id"],
+        "kind": job["kind"],
+        "status": job["status"],
+        "result": job.get("result"),
+        "error": job.get("error"),
+        "created_at": job["created_at"],
+        "updated_at": job["updated_at"],
+    }
