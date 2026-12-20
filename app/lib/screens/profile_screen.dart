@@ -4,10 +4,84 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/theme/app_tokens.dart';
 import '../core/widgets/common_widgets.dart';
 import '../models/app_models.dart';
+import '../services/api_client.dart';
 import '../state/app_state.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
+
+  Future<void> _showEditNameDialog(
+    BuildContext context,
+    WidgetRef ref,
+    String currentName,
+  ) async {
+    final controller = TextEditingController(text: currentName);
+    final formKey = GlobalKey<FormState>();
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+        ),
+        title: const Text('Edit display name'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: controller,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Display name',
+              hintText: 'Enter your name',
+            ),
+            validator: (v) {
+              if (v == null || v.trim().length < 2) {
+                return 'Enter at least 2 characters.';
+              }
+              if (v.trim().length > 60) {
+                return 'Maximum 60 characters.';
+              }
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (!formKey.currentState!.validate()) return;
+              try {
+                final updated = await ref
+                    .read(apiClientProvider)
+                    .updateDisplayName(controller.text.trim());
+                ref.read(authProvider.notifier).updateUser(updated);
+                ref.invalidate(profileSummaryProvider);
+                if (ctx.mounted) Navigator.of(ctx).pop();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Display name updated.')),
+                  );
+                }
+              } on ApiException catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(e.message)),
+                  );
+                }
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -77,6 +151,16 @@ class ProfileScreen extends ConsumerWidget {
                               style: theme.textTheme.bodySmall),
                         ],
                       ),
+                    ),
+                    IconButton(
+                      tooltip: 'Edit name',
+                      onPressed: () => _showEditNameDialog(
+                        context,
+                        ref,
+                        profile.user.displayName,
+                      ),
+                      icon: const Icon(Icons.edit_outlined,
+                          color: AppColors.arcticTealDark),
                     ),
                   ],
                 ),
@@ -179,9 +263,7 @@ class _BadgeCard extends StatelessWidget {
         color: badge.earned ? AppColors.buttercreamBg : AppColors.white,
         borderRadius: BorderRadius.circular(AppTokens.radiusCard),
         border: Border.all(
-          color: badge.earned
-              ? AppColors.buttercream
-              : AppColors.border,
+          color: badge.earned ? AppColors.buttercream : AppColors.border,
           width: badge.earned ? 1.5 : 1,
         ),
       ),

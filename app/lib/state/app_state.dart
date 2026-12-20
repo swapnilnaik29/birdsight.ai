@@ -158,6 +158,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  void updateUser(UserProfile user) {
+    state = state.copyWith(user: user);
+  }
+
   Future<void> logout() async {
     final tok = state.token;
     if (tok != null && tok.isNotEmpty) {

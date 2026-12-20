@@ -178,6 +178,14 @@ class ApiClient {
       headers: this.headers(false),
     });
   }
+
+  updateDisplayName(display_name: string) {
+    return this.request<UserProfile>('/api/v1/profile', {
+      method: 'PATCH',
+      headers: this.headers(),
+      body: JSON.stringify({ display_name: display_name.trim() }),
+    });
+  }
 }
 
 export function createApi(baseUrl: string, token: string | null) {

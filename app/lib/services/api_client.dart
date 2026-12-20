@@ -317,4 +317,14 @@ class BirdSightApiClient {
         final body = await _handleResponse(res);
         return ProfileSummary.fromJson(body);
       });
+
+  Future<UserProfile> updateDisplayName(String displayName) => _guard(() async {
+        final res = await _client.patch(
+          _uri('/api/v1/profile'),
+          headers: _headers(),
+          body: jsonEncode({'display_name': displayName.trim()}),
+        );
+        final body = await _handleResponse(res);
+        return UserProfile.fromJson(body);
+      });
 }

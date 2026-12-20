@@ -28,6 +28,10 @@ class UserPublic(BaseModel):
     updated_at: str
 
 
+class ProfileUpdateRequest(BaseModel):
+    display_name: str = Field(..., min_length=2, max_length=60)
+
+
 class AuthResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"

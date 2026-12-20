@@ -237,6 +237,12 @@ export default function App() {
             profile={profile}
             baseUrl={baseUrl}
             onSaveUrl={handleSaveServerUrl}
+            onUpdateName={async (newName) => {
+              const updated = await api.updateDisplayName(newName);
+              setUser(updated);
+              showToast('Display name updated.');
+              await refreshData();
+            }}
             onLogout={handleLogout}
           />
         )}
@@ -391,6 +397,8 @@ function HomeView({
   onOpenSpecies: (s: SpeciesEntry) => void;
 }) {
   const firstName = user.display_name.split(' ')[0] || 'Explorer';
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const total = species.length || 25;
   const pct = total > 0 ? Math.round((discoveredCount / total) * 100) : 0;
   const recentDisc = species.filter((s) => s.discovered).slice(0, 4);
@@ -407,7 +415,7 @@ function HomeView({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
       <div>
-        <h1 style={{ fontSize: 28 }}>Good morning, {firstName}</h1>
+        <h1 style={{ fontSize: 28 }}>{greeting}, {firstName}</h1>
         <p className="muted" style={{ marginTop: 4 }}>Quiet winter wetlands, 25 supported species.</p>
       </div>
 
@@ -969,15 +977,32 @@ function ProfileView({
   profile,
   baseUrl,
   onSaveUrl,
+  onUpdateName,
   onLogout,
 }: {
   user: UserProfile;
   profile: ProfileSummary | null;
   baseUrl: string;
   onSaveUrl: (u: string) => void;
+  onUpdateName: (name: string) => Promise<void>;
   onLogout: () => void;
 }) {
   const [urlDraft, setUrlDraft] = useState(baseUrl);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState(user.display_name);
+  const [savingName, setSavingName] = useState(false);
+
+  const saveName = async () => {
+    const clean = nameDraft.trim();
+    if (clean.length < 2) return;
+    setSavingName(true);
+    try {
+      await onUpdateName(clean);
+      setEditingName(false);
+    } finally {
+      setSavingName(false);
+    }
+  };
   return (
     <div style={{ maxWidth: 680, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="section-head" style={{ marginBottom: 0 }}>
@@ -999,14 +1024,45 @@ function ProfileView({
             fontWeight: 800,
             fontSize: 22,
             color: 'var(--arctic-teal-dark)',
+            flexShrink: 0,
           }}
         >
           {(user.display_name[0] || 'B').toUpperCase()}
         </div>
-        <div>
-          <h2>{user.display_name}</h2>
-          <p className="small">{user.email}</p>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {editingName ? (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <input
+                className="input"
+                value={nameDraft}
+                onChange={(e) => setNameDraft(e.target.value)}
+                style={{ flex: 1, minWidth: 160 }}
+              />
+              <button className="btn btn-primary" disabled={savingName || nameDraft.trim().length < 2} onClick={saveName}>
+                {savingName ? 'Saving...' : 'Save'}
+              </button>
+              <button className="btn btn-secondary" onClick={() => { setEditingName(false); setNameDraft(user.display_name); }}>
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <>
+              <h2>{user.display_name}</h2>
+              <p className="small">{user.email}</p>
+            </>
+          )}
         </div>
+        {!editingName && (
+          <button
+            className="btn btn-secondary"
+            onClick={() => {
+              setNameDraft(user.display_name);
+              setEditingName(true);
+            }}
+          >
+            Edit name
+          </button>
+        )}
       </div>
 
       {profile && (

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.badges import evaluate_and_award_badges, get_user_badges
 from app.database import db_session
 from app.deps import get_current_user
 from app.routers.sightings import _row_to_public
-from app.schemas import BadgeItem, ProfileResponse, UserPublic
+from app.schemas import BadgeItem, ProfileResponse, ProfileUpdateRequest, UserPublic
 from app.species_catalog import get_species_map, load_species_catalog
 
 router = APIRouter(prefix="/api/v1/profile", tags=["profile"])
@@ -57,3 +59,27 @@ def get_profile(current_user: dict = Depends(get_current_user)) -> ProfileRespon
         badges=badges,
         recent_sightings=recent_sightings,
     )
+
+
+@router.patch("", response_model=UserPublic)
+def update_profile(
+    payload: ProfileUpdateRequest,
+    current_user: dict = Depends(get_current_user),
+) -> UserPublic:
+    new_name = payload.display_name.strip()
+    if len(new_name) < 2:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Display name must be at least 2 characters.",
+        )
+    now = datetime.now(timezone.utc).isoformat()
+    with db_session() as conn:
+        conn.execute(
+            "UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?",
+            (new_name, now, current_user["id"]),
+        )
+        row = conn.execute(
+            "SELECT id, display_name, email, created_at, updated_at FROM users WHERE id = ?",
+            (current_user["id"],),
+        ).fetchone()
+    return UserPublic(**dict(row))
