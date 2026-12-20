@@ -315,6 +315,6 @@ cd web_app && npm run build
 ## Authors
 
 - **Swapnil Naik**
-- **Shashwat Updhyay**
+- **Shashwat Upadhyay**
 
 *Submitted for **Winter Hacks** — built with curiosity for India's winter wetlands and birds.*
