@@ -1,0 +1,172 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: birdsight.ai — KMS, Secrets Manager, SSM parameters, and least-privilege IAM roles.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+  BucketName:
+    Type: String
+    Default: birdsight-storage
+  TablePrefix:
+    Type: String
+    Default: birdsight
+
+Resources:
+  BirdSightKmsKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: Encryption key for birdsight.ai secrets and S3 objects.
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EnableAccountRootPermissions
+            Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'
+            Action: 'kms:*'
+            Resource: '*'
+
+  BirdSightKmsAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: !Sub 'alias/birdsight-${EnvironmentName}'
+      TargetKeyId: !Ref BirdSightKmsKey
+
+  JwtSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: birdsight/jwt-secret
+      Description: HS256 JWT signing secret for birdsight.ai backend (set value outside template).
+      KmsKeyId: !Ref BirdSightKmsKey
+
+  PublicCoordPrecisionParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /birdsight/public_coord_precision
+      Type: String
+      Value: '0.05'
+
+  SensitiveDelayHoursParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /birdsight/sensitive_delay_hours
+      Type: String
+      Value: '24'
+
+  BackendRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'birdsight-backend-role-${EnvironmentName}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: BirdSightBackendLeastPrivilege
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource:
+                  - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TablePrefix}-*'
+                  - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TablePrefix}-*/index/*'
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource: !Sub 'arn:aws:s3:::${BucketName}/*'
+              - Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:GetQueueUrl
+                Resource:
+                  - !Sub 'arn:aws:sqs:${AWS::Region}:${AWS::AccountId}:birdsight-*-inference'
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource: !Ref JwtSecret
+              - Effect: Allow
+                Action:
+                  - ssm:GetParameter
+                Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/birdsight/*'
+              - Effect: Allow
+                Action:
+                  - events:PutEvents
+                Resource: !Sub 'arn:aws:events:${AWS::Region}:${AWS::AccountId}:event-bus/birdsight-events'
+              - Effect: Allow
+                Action:
+                  - kms:Decrypt
+                  - kms:GenerateDataKey
+                Resource: !GetAtt BirdSightKmsKey.Arn
+              - Effect: Allow
+                Action:
+                  - cloudwatch:PutMetricData
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: '*'
+
+  WorkerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'birdsight-worker-role-${EnvironmentName}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: BirdSightWorkerLeastPrivilege
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueUrl
+                  - sqs:GetQueueAttributes
+                Resource:
+                  - !Sub 'arn:aws:sqs:${AWS::Region}:${AWS::AccountId}:birdsight-*-inference'
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                Resource:
+                  - !Sub 'arn:aws:s3:::${BucketName}/uploads/*'
+                  - !Sub 'arn:aws:s3:::${BucketName}/models/*'
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:UpdateItem
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TablePrefix}-inference-jobs'
+              - Effect: Allow
+                Action:
+                  - events:PutEvents
+                  - sns:Publish
+                  - cloudwatch:PutMetricData
+                  - kms:Decrypt
+                Resource: '*'
+
+Outputs:
+  KmsKeyArn:
+    Value: !GetAtt BirdSightKmsKey.Arn
+  JwtSecretArn:
+    Value: !Ref JwtSecret
+  BackendRoleArn:
+    Value: !GetAtt BackendRole.Arn
+  WorkerRoleArn:
+    Value: !GetAtt WorkerRole.Arn

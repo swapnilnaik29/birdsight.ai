@@ -1,0 +1,100 @@
+services:
+  localstack:
+    image: localstack/localstack:latest
+    container_name: birdsight-localstack
+    profiles: ["localstack", "full"]
+    ports:
+      - "127.0.0.1:4566:4566"
+    environment:
+      - AWS_DEFAULT_REGION=${AWS_REGION:-ap-south-1}
+      - SERVICES=s3,dynamodb,sqs,sns,events,secretsmanager,kms,ssm,stepfunctions,lambda,iam,apigateway,cloudwatch,logs
+      - DEBUG=0
+      - PERSISTENCE=1
+    volumes:
+      - localstack-data:/var/lib/localstack
+      - ./infrastructure/localstack/init:/etc/localstack/init/ready.d:ro
+      - ./backend/assets/species:/opt/birdsight/species:ro
+      - ./ml/models:/opt/birdsight/models:ro
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - birdsight-net
+
+  backend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+    container_name: birdsight-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - AWS_MODE=${AWS_MODE:-local}
+      - AWS_REGION=${AWS_REGION:-ap-south-1}
+      - LOCALSTACK_ENDPOINT=http://localstack:4566
+    volumes:
+      - ./backend/data:/app/backend/data
+      - ./backend/assets/species:/app/backend/assets/species:ro
+      - ./ml/configs:/app/ml/configs:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - birdsight-net
+
+  image-worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.image-worker
+    container_name: birdsight-image-worker
+    profiles: ["workers", "full"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - AWS_MODE=${AWS_MODE:-localstack}
+      - AWS_REGION=${AWS_REGION:-ap-south-1}
+      - LOCALSTACK_ENDPOINT=http://localstack:4566
+    volumes:
+      - ./ml/models:/app/ml/models
+      - ./ml/configs:/app/ml/configs:ro
+    depends_on:
+      localstack:
+        condition: service_healthy
+    networks:
+      - birdsight-net
+
+  audio-worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.audio-worker
+    container_name: birdsight-audio-worker
+    profiles: ["workers", "full"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - AWS_MODE=${AWS_MODE:-localstack}
+      - AWS_REGION=${AWS_REGION:-ap-south-1}
+      - LOCALSTACK_ENDPOINT=http://localstack:4566
+    volumes:
+      - ./ml/configs:/app/ml/configs:ro
+    depends_on:
+      localstack:
+        condition: service_healthy
+    networks:
+      - birdsight-net
+
+volumes:
+  localstack-data:
+
+networks:
+  birdsight-net:
+    driver: bridge

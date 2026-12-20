@@ -1,0 +1,52 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: birdsight.ai — Master CloudFormation template documenting nested stack deployment order.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+  TemplatesBucketName:
+    Type: String
+    Description: S3 bucket containing the nested CloudFormation YAML files.
+  BackendBaseUrl:
+    Type: String
+    Default: http://backend:8000
+
+Resources:
+  SecurityStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: !Sub 'https://${TemplatesBucketName}.s3.${AWS::Region}.amazonaws.com/cloudformation/security.yaml'
+      Parameters:
+        EnvironmentName: !Ref EnvironmentName
+
+  StorageStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: !Sub 'https://${TemplatesBucketName}.s3.${AWS::Region}.amazonaws.com/cloudformation/storage.yaml'
+      Parameters:
+        KmsKeyArn: !GetAtt SecurityStack.Outputs.KmsKeyArn
+
+  DynamoDbStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: !Sub 'https://${TemplatesBucketName}.s3.${AWS::Region}.amazonaws.com/cloudformation/dynamodb.yaml'
+
+  MessagingStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: !Sub 'https://${TemplatesBucketName}.s3.${AWS::Region}.amazonaws.com/cloudformation/messaging.yaml'
+
+  MonitoringStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: !Sub 'https://${TemplatesBucketName}.s3.${AWS::Region}.amazonaws.com/cloudformation/monitoring.yaml'
+      Parameters:
+        OpsAlertsTopicArn: !GetAtt MessagingStack.Outputs.OpsAlertsTopicArn
+
+  ApiGatewayStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: !Sub 'https://${TemplatesBucketName}.s3.${AWS::Region}.amazonaws.com/cloudformation/api-gateway.yaml'
+      Parameters:
+        BackendBaseUrl: !Ref BackendBaseUrl

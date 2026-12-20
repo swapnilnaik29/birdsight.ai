@@ -1,0 +1,43 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: birdsight.ai — Private encrypted S3 storage bucket.
+
+Parameters:
+  BucketName:
+    Type: String
+    Default: birdsight-storage
+  KmsKeyArn:
+    Type: String
+    Default: ''
+
+Conditions:
+  UseKms: !Not [!Equals [!Ref KmsKeyArn, '']]
+
+Resources:
+  BirdSightBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref BucketName
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: !If
+              - UseKms
+              - SSEAlgorithm: aws:kms
+                KMSMasterKeyID: !Ref KmsKeyArn
+              - SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireTempUploads
+            Prefix: uploads/
+            Status: Enabled
+            ExpirationInDays: 30
+
+Outputs:
+  BucketName:
+    Value: !Ref BirdSightBucket
+  BucketArn:
+    Value: !GetAtt BirdSightBucket.Arn

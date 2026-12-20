@@ -1,0 +1,26 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app/backend:/app/ml/src
+
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg libsndfile1 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY backend/requirements.txt /tmp/backend-req.txt
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r /tmp/backend-req.txt "birdnet>=0.2.0" soundfile \
+    && rm -f /tmp/backend-req.txt
+
+COPY backend /app/backend
+COPY ml /app/ml
+
+RUN useradd --create-home --shell /bin/bash worker \
+    && chown -R worker:worker /app
+
+USER worker
+
+CMD ["python", "-m", "services.inference.audio_worker"]

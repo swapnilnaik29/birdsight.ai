@@ -1,0 +1,106 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: birdsight.ai — DynamoDB tables with geohash indexing for sightings.
+
+Parameters:
+  TablePrefix:
+    Type: String
+    Default: birdsight
+
+Resources:
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${TablePrefix}-users'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: id, AttributeType: S }
+        - { AttributeName: email, AttributeType: S }
+      KeySchema:
+        - { AttributeName: id, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: email-index
+          KeySchema:
+            - { AttributeName: email, KeyType: HASH }
+          Projection: { ProjectionType: ALL }
+
+  DiscoveriesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${TablePrefix}-discoveries'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: user_id, AttributeType: S }
+        - { AttributeName: species_code, AttributeType: S }
+      KeySchema:
+        - { AttributeName: user_id, KeyType: HASH }
+        - { AttributeName: species_code, KeyType: RANGE }
+
+  SightingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${TablePrefix}-sightings'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: id, AttributeType: S }
+        - { AttributeName: species_code, AttributeType: S }
+        - { AttributeName: observed_at, AttributeType: S }
+        - { AttributeName: user_id, AttributeType: S }
+        - { AttributeName: geohash_prefix, AttributeType: S }
+      KeySchema:
+        - { AttributeName: id, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: species-time-index
+          KeySchema:
+            - { AttributeName: species_code, KeyType: HASH }
+            - { AttributeName: observed_at, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+        - IndexName: user-time-index
+          KeySchema:
+            - { AttributeName: user_id, KeyType: HASH }
+            - { AttributeName: observed_at, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+        - IndexName: geohash-index
+          KeySchema:
+            - { AttributeName: geohash_prefix, KeyType: HASH }
+            - { AttributeName: observed_at, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+
+  HearSessionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${TablePrefix}-hear-sessions'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: user_id, AttributeType: S }
+        - { AttributeName: created_at, AttributeType: S }
+      KeySchema:
+        - { AttributeName: user_id, KeyType: HASH }
+        - { AttributeName: created_at, KeyType: RANGE }
+
+  UserBadgesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${TablePrefix}-user-badges'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: user_id, AttributeType: S }
+        - { AttributeName: badge_code, AttributeType: S }
+      KeySchema:
+        - { AttributeName: user_id, KeyType: HASH }
+        - { AttributeName: badge_code, KeyType: RANGE }
+
+  InferenceJobsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${TablePrefix}-inference-jobs'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: job_id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: job_id, KeyType: HASH }
+
+Outputs:
+  SightingsTableName:
+    Value: !Ref SightingsTable
+  InferenceJobsTableName:
+    Value: !Ref InferenceJobsTable

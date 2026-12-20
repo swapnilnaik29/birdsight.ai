@@ -1,0 +1,54 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: birdsight.ai — API Gateway REST API proxying requests to the FastAPI backend on EC2.
+
+Parameters:
+  BackendBaseUrl:
+    Type: String
+    Default: http://backend:8000
+    Description: Base URL of the FastAPI backend instance (e.g. EC2 host/load balancer).
+
+Resources:
+  BirdSightApi:
+    Type: AWS::ApiGateway::RestApi
+    Properties:
+      Name: birdsight-api
+      Description: Central API Gateway entry point for birdsight.ai FastAPI backend.
+      BinaryMediaTypes:
+        - 'multipart/form-data'
+        - 'image/*'
+        - 'audio/*'
+
+  ProxyResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref BirdSightApi
+      ParentId: !GetAtt BirdSightApi.RootResourceId
+      PathPart: '{proxy+}'
+
+  ProxyAnyMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref BirdSightApi
+      ResourceId: !Ref ProxyResource
+      HttpMethod: ANY
+      AuthorizationType: NONE
+      RequestParameters:
+        method.request.path.proxy: true
+      Integration:
+        Type: HTTP_PROXY
+        IntegrationHttpMethod: ANY
+        Uri: !Sub '${BackendBaseUrl}/{proxy}'
+        TimeoutInMillis: 29000
+        RequestParameters:
+          integration.request.path.proxy: method.request.path.proxy
+
+  ApiDeployment:
+    Type: AWS::ApiGateway::Deployment
+    DependsOn: ProxyAnyMethod
+    Properties:
+      RestApiId: !Ref BirdSightApi
+      StageName: v1
+
+Outputs:
+  ApiEndpoint:
+    Value: !Sub 'https://${BirdSightApi}.execute-api.${AWS::Region}.amazonaws.com/v1'

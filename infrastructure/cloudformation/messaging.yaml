@@ -1,0 +1,153 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: birdsight.ai — SQS queues/DLQs, SNS alerts, EventBridge bus, Step Functions workflow.
+
+Resources:
+  ImageInferenceDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: birdsight-image-inference-dlq
+      MessageRetentionPeriod: 1209600
+
+  AudioInferenceDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: birdsight-audio-inference-dlq
+      MessageRetentionPeriod: 1209600
+
+  ImageInferenceQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: birdsight-image-inference
+      VisibilityTimeout: 120
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt ImageInferenceDLQ.Arn
+        maxReceiveCount: 3
+
+  AudioInferenceQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: birdsight-audio-inference
+      VisibilityTimeout: 120
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt AudioInferenceDLQ.Arn
+        maxReceiveCount: 3
+
+  OpsAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: birdsight-ops-alerts
+
+  AppEventBus:
+    Type: AWS::Events::EventBus
+    Properties:
+      Name: birdsight-events
+
+  NewSightingRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: birdsight-new-sighting
+      EventBusName: !Ref AppEventBus
+      EventPattern:
+        detail-type: [NewSighting]
+
+  NewDiscoveryRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: birdsight-new-discovery
+      EventBusName: !Ref AppEventBus
+      EventPattern:
+        detail-type: [NewDiscovery]
+
+  InferenceCompletedRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: birdsight-inference-completed
+      EventBusName: !Ref AppEventBus
+      EventPattern:
+        detail-type: [InferenceCompleted]
+
+  InferenceFailedRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: birdsight-inference-failed
+      EventBusName: !Ref AppEventBus
+      EventPattern:
+        detail-type: [InferenceFailed]
+      Targets:
+        - Id: AlertTopicTarget
+          Arn: !Ref OpsAlertsTopic
+
+  StepFunctionsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: birdsight-stepfunctions-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SendToInferenceQueues
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource:
+                  - !GetAtt ImageInferenceQueue.Arn
+                  - !GetAtt AudioInferenceQueue.Arn
+
+  InferenceWorkflow:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: birdsight-inference-workflow
+      RoleArn: !GetAtt StepFunctionsRole.Arn
+      DefinitionString: !Sub |
+        {
+          "Comment": "birdsight.ai async inference orchestration",
+          "StartAt": "ValidateJob",
+          "States": {
+            "ValidateJob": { "Type": "Pass", "Next": "DispatchToQueue" },
+            "DispatchToQueue": {
+              "Type": "Choice",
+              "Choices": [
+                { "Variable": "$.kind", "StringEquals": "image", "Next": "EnqueueImage" },
+                { "Variable": "$.kind", "StringEquals": "audio", "Next": "EnqueueAudio" }
+              ],
+              "Default": "UnsupportedKind"
+            },
+            "EnqueueImage": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::sqs:sendMessage",
+              "Parameters": {
+                "QueueUrl": "${ImageInferenceQueue}",
+                "MessageBody.$": "$"
+              },
+              "End": true
+            },
+            "EnqueueAudio": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::sqs:sendMessage",
+              "Parameters": {
+                "QueueUrl": "${AudioInferenceQueue}",
+                "MessageBody.$": "$"
+              },
+              "End": true
+            },
+            "UnsupportedKind": { "Type": "Fail", "Error": "UnsupportedJobKind" }
+          }
+        }
+
+Outputs:
+  ImageQueueUrl:
+    Value: !Ref ImageInferenceQueue
+  AudioQueueUrl:
+    Value: !Ref AudioInferenceQueue
+  OpsAlertsTopicArn:
+    Value: !Ref OpsAlertsTopic
+  EventBusName:
+    Value: !Ref AppEventBus
+  StateMachineArn:
+    Value: !Ref InferenceWorkflow
