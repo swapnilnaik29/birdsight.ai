@@ -45,7 +45,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
-    final baseUrl = ref.watch(apiBaseUrlProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -192,42 +191,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 : 'New to birdsight.ai? Create an account'),
                           ),
                         ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppTokens.space4),
-                  Center(
-                    child: InkWell(
-                      onTap: () => showServerConfigDialog(context, ref, baseUrl),
-                      borderRadius: BorderRadius.circular(AppTokens.radiusPill),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: AppColors.frost,
-                          borderRadius:
-                              BorderRadius.circular(AppTokens.radiusPill),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.wifi_rounded,
-                                size: 16, color: AppColors.arcticTealDark),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                'Server: $baseUrl',
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.labelSmall
-                                    ?.copyWith(color: AppColors.deepFjord),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Icon(Icons.edit_outlined,
-                                size: 14, color: AppColors.slate),
-                          ],
-                        ),
                       ),
                     ),
                   ),

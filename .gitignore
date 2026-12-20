@@ -52,6 +52,9 @@ Desktop.ini
 # Environment variables and secrets
 .env
 .env.*
+app/.env
+app/.env.*
+!app/.env.example
 !.env.example
 
 # Firebase configuration (if containing sensitive project credentials)

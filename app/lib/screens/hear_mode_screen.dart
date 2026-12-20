@@ -305,6 +305,8 @@ class _HearModeScreenState extends ConsumerState<HearModeScreen>
       BuildContext context, IdentificationResponse res) {
     final theme = Theme.of(context);
     final baseUrl = ref.watch(apiBaseUrlProvider);
+    final speciesList =
+        ref.watch(speciesCatalogProvider).valueOrNull?.$3 ?? const <SpeciesEntry>[];
     final inDexCandidates = res.candidates
         .where((c) => c.inCollection && c.speciesCode != null)
         .toList();
@@ -327,14 +329,22 @@ class _HearModeScreenState extends ConsumerState<HearModeScreen>
         ),
         const SizedBox(height: AppTokens.space3),
         ...inDexCandidates.map(
-          (candidate) => Padding(
-            padding: const EdgeInsets.only(bottom: AppTokens.space3),
-            child: _AudioCandidateCard(
-              candidate: candidate,
-              imageUrl: candidate.resolvedImageUrl(baseUrl),
-              onSave: () => _saveCandidate(candidate),
-            ),
-          ),
+          (candidate) {
+            final speciesInfo = speciesList
+                .cast<SpeciesEntry?>()
+                .firstWhere((s) => s?.speciesCode == candidate.speciesCode, orElse: () => null);
+            final img = candidate.resolvedImageUrl(baseUrl) ??
+                speciesInfo?.resolvedImageUrl(baseUrl);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: AppTokens.space3),
+              child: _AudioCandidateCard(
+                candidate: candidate,
+                imageUrl: img,
+                speciesInfo: speciesInfo,
+                onSave: () => _saveCandidate(candidate),
+              ),
+            );
+          },
         ),
         if (res.message != null)
           Padding(
@@ -350,11 +360,13 @@ class _AudioCandidateCard extends StatelessWidget {
   const _AudioCandidateCard({
     required this.candidate,
     this.imageUrl,
+    this.speciesInfo,
     this.onSave,
   });
 
   final PredictionCandidate candidate;
   final String? imageUrl;
+  final SpeciesEntry? speciesInfo;
   final VoidCallback? onSave;
 
   @override
@@ -362,7 +374,7 @@ class _AudioCandidateCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.all(AppTokens.space4),
+      padding: const EdgeInsets.all(AppTokens.space5),
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(AppTokens.radiusCard),
@@ -372,40 +384,52 @@ class _AudioCandidateCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          // Large species photo just like Camera/Identify mode
+          SpeciesVisualTile(
+            commonName: candidate.commonName,
+            imageUrl: imageUrl,
+            discovered: true,
+            sensitive: candidate.sensitive,
+            height: 200,
+            borderRadius: AppTokens.radiusCard,
+          ),
+          const SizedBox(height: AppTokens.space3),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              SizedBox(
-                width: 60,
-                height: 60,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(AppTokens.radiusMedium),
-                  child: imageUrl != null
-                      ? Image.network(
-                          imageUrl!,
-                          fit: BoxFit.cover,
-                          alignment: const Alignment(0, -0.25),
-                          errorBuilder: (_, __, ___) => _iconFallback(),
-                        )
-                      : _iconFallback(),
-                ),
-              ),
-              const SizedBox(width: AppTokens.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(candidate.commonName, style: theme.textTheme.titleMedium),
-                    Text(
-                      candidate.scientificName,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(fontStyle: FontStyle.italic),
-                    ),
-                  ],
-                ),
-              ),
               StatusPill.possible('Possible match'),
+              if (candidate.sensitive) StatusPill.sensitive(),
             ],
           ),
+          const SizedBox(height: AppTokens.space2),
+          Text(candidate.commonName, style: theme.textTheme.headlineSmall),
+          Text(
+            candidate.scientificName,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppColors.slate,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+          if (speciesInfo != null) ...[
+            const SizedBox(height: AppTokens.space3),
+            Container(
+              padding: const EdgeInsets.all(AppTokens.space3),
+              decoration: BoxDecoration(
+                color: AppColors.frostLight,
+                borderRadius: BorderRadius.circular(AppTokens.radiusMedium),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Birddex Info', style: theme.textTheme.titleSmall),
+                  const SizedBox(height: 4),
+                  Text(speciesInfo!.description, style: theme.textTheme.bodySmall),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: AppTokens.space3),
           Wrap(
             spacing: 8,
@@ -458,12 +482,4 @@ class _AudioCandidateCard extends StatelessWidget {
       ),
     );
   }
-
-  Widget _iconFallback() => Container(
-        color: AppColors.frost,
-        child: const Icon(
-          Icons.graphic_eq_rounded,
-          color: AppColors.deepFjord,
-        ),
-      );
 }

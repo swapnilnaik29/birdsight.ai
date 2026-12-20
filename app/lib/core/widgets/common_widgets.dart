@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../state/app_state.dart';
 import '../theme/app_tokens.dart';
 
 /// Rounded line icon mapping for birdsight.ai badge & feature motifs.
@@ -334,61 +332,4 @@ class ErrorStateCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Reusable dialog to edit the local LAN backend URL.
-Future<void> showServerConfigDialog(
-  BuildContext context,
-  WidgetRef ref,
-  String currentUrl,
-) async {
-  final controller = TextEditingController(text: currentUrl);
-  await showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: AppColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTokens.radiusCard),
-      ),
-      title: const Text('Local Backend URL'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Enter your computer\'s LAN IP and port so your phone can reach the FastAPI server over Wi-Fi.',
-            style: Theme.of(ctx).textTheme.bodySmall,
-          ),
-          const SizedBox(height: AppTokens.space3),
-          TextField(
-            controller: controller,
-            keyboardType: TextInputType.url,
-            decoration: const InputDecoration(
-              labelText: 'Backend Base URL',
-              hintText: 'http://192.168.1.4:8000',
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          onPressed: () async {
-            final text = controller.text.trim();
-            if (text.isNotEmpty) {
-              await ref.read(apiBaseUrlProvider.notifier).setBaseUrl(text);
-              ref.invalidate(speciesCatalogProvider);
-              ref.invalidate(communitySightingsProvider);
-            }
-            if (ctx.mounted) Navigator.of(ctx).pop();
-          },
-          child: const Text('Save'),
-        ),
-      ],
-    ),
-  );
-  controller.dispose();
 }

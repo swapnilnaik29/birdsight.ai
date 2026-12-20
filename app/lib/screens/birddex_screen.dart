@@ -231,12 +231,13 @@ class _SpeciesCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppTokens.space3),
         decoration: BoxDecoration(
-          color: AppColors.white,
+          // Only the card box is grey for undiscovered species; the photo stays crisp.
+          color: species.discovered ? AppColors.white : const Color(0xFFE5EAED),
           borderRadius: BorderRadius.circular(AppTokens.radiusCard),
           border: Border.all(
             color: species.discovered
                 ? AppColors.arcticTeal.withValues(alpha: 0.55)
-                : AppColors.border,
+                : const Color(0xFFCFD8DD),
             width: species.discovered ? 1.4 : 1,
           ),
           boxShadow: AppTokens.subtleShadow,
@@ -247,7 +248,7 @@ class _SpeciesCard extends StatelessWidget {
             SpeciesVisualTile(
               commonName: species.commonName,
               imageUrl: imageUrl,
-              discovered: species.discovered,
+              discovered: true,
               sensitive: species.sensitive,
               height: 92,
             ),

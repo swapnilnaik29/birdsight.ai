@@ -12,7 +12,6 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(profileSummaryProvider);
-    final baseUrl = ref.watch(apiBaseUrlProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -122,20 +121,6 @@ class ProfileScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppTokens.space5),
-              ListTile(
-                tileColor: AppColors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppTokens.radiusMedium),
-                  side: const BorderSide(color: AppColors.border),
-                ),
-                leading: const Icon(Icons.wifi_rounded,
-                    color: AppColors.arcticTealDark),
-                title: const Text('Local Backend URL'),
-                subtitle: Text(baseUrl, style: theme.textTheme.bodySmall),
-                trailing: const Icon(Icons.edit_outlined, size: 18),
-                onTap: () => showServerConfigDialog(context, ref, baseUrl),
-              ),
-              const SizedBox(height: AppTokens.space3),
               OutlinedButton.icon(
                 onPressed: () => ref.read(authProvider.notifier).logout(),
                 icon: const Icon(Icons.logout_rounded, size: 18),

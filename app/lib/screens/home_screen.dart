@@ -64,16 +64,6 @@ class HomeScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Server settings',
-                    onPressed: () => showServerConfigDialog(
-                      context,
-                      ref,
-                      ref.read(apiBaseUrlProvider),
-                    ),
-                    icon: const Icon(Icons.wifi_rounded,
-                        color: AppColors.deepFjord),
-                  ),
                 ],
               ),
               const SizedBox(height: AppTokens.space5),
