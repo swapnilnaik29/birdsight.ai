@@ -44,9 +44,10 @@ def sanitize_sighting_location(
             "location_suppressed": True,
         }
 
+    # For non-sensitive species, keep the exact submitted coordinates.
     return {
-        "approx_latitude": round_coordinate(latitude),
-        "approx_longitude": round_coordinate(longitude),
+        "approx_latitude": latitude,
+        "approx_longitude": longitude,
         "public_label": location_label.strip(),
         "public_after": now.isoformat(),
         "location_suppressed": False,

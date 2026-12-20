@@ -227,9 +227,8 @@ def test_sightings_privacy_and_sensitive_suppression(client: TestClient):
     )
     assert r_pub.status_code == 201
     pub_s = r_pub.json()["sighting"]
-    assert pub_s["approx_latitude"] != 18.52341
-    assert pub_s["approx_latitude"] == 18.5
-    assert pub_s["approx_longitude"] == 73.85
+    assert pub_s["approx_latitude"] == 18.52341
+    assert pub_s["approx_longitude"] == 73.85679
     assert pub_s["location_suppressed"] is False
     assert "Secret Spotter" not in str(pub_s)
     assert "spotter@example.com" not in str(pub_s)

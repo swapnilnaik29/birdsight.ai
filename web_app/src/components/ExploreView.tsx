@@ -275,7 +275,7 @@ export function ExploreView({ sightings, speciesMap, baseUrl, onOpenSpecies }: P
               <div className="small" style={{ marginTop: 4 }}>
                 {selected.location_suppressed
                   ? 'Location protected for wildlife safety.'
-                  : 'Approximate area shown to protect wildlife.'}
+                  : 'Tap Go There to open this exact spot in Google Maps.'}
               </div>
             </div>
 

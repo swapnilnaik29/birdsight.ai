@@ -157,8 +157,8 @@ def seed_india_sightings(conn: sqlite3.Connection, *, force_reset: bool = False)
             continue
         observed = (now - timedelta(hours=hours_ago)).isoformat()
         is_sensitive = rec.sensitive
-        approx_lat = None if is_sensitive else round_coordinate(lat, 0.01)
-        approx_lon = None if is_sensitive else round_coordinate(lon, 0.01)
+        approx_lat = None if is_sensitive else lat
+        approx_lon = None if is_sensitive else lon
         public_label = "Region protected (sensitive species)" if is_sensitive else label
         public_after = observed  # Seed entries remain visible immediately as habitat samples
 

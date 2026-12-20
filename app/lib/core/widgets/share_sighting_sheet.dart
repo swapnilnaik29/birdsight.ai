@@ -250,7 +250,7 @@ class _ShareSightingSheetState extends ConsumerState<_ShareSightingSheet> {
                 child: Text(
                   c.sensitive
                       ? 'Sensitive species: exact coordinates are suppressed and public visibility is delayed by 24 hours to protect wildlife.'
-                      : 'Your identity stays anonymous. Coordinates are rounded before appearing on the Explore map.',
+                      : 'Your identity stays anonymous. Your GPS location is shown on the Explore map so others can navigate there.',
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: AppColors.deepFjord),
                 ),

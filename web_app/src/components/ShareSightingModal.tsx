@@ -147,7 +147,7 @@ export function ShareSightingModal({ candidate, source, api, onClose, onShared }
               <p className="small" style={{ color: 'var(--deep-fjord)' }}>
                 {candidate.sensitive
                   ? 'Sensitive species: exact coordinates are suppressed and public visibility is delayed by 24 hours to protect wildlife.'
-                  : 'Your identity stays anonymous. Location is rounded before appearing on the Explore map.'}
+                  : 'Your identity stays anonymous. Your GPS location is shown on the Explore map so others can navigate there.'}
               </p>
             </div>
             <div style={{ display: 'flex', gap: 10 }}>

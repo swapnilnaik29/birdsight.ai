@@ -249,7 +249,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       Text(
                         s.locationSuppressed
                             ? 'Location protected for wildlife safety.'
-                            : 'Approximate area shown to protect wildlife.',
+                            : 'Tap Go There to open this exact spot in Google Maps.',
                         style: theme.textTheme.labelSmall,
                       ),
                     ],

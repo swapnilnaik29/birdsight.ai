@@ -16,7 +16,7 @@ So we put together a full-stack birdwatching companion that combines **photo ide
 - **Hear Mode (10-second Call Detection):** Record up to 10 seconds of ambient bird calls and get separate cards for each possible species detected—each showing the bird's real photo and Birddex details.
 - **Birddex (25-Species Field Guide):** Every bird has a Wikipedia-style page with description, habitat, **origin**, and **migration** details. Undiscovered cards appear in a subtle grey box while keeping the photo crisp, and species only unlock when you actually identify them from a real photo or call.
 - **Explore Map (India-Wide):** Interactive **Topology** (default) and **Satellite** map with real bird thumbnails right inside the pins, a **Near Me** distance filter, 68 pre-seeded real habitat sightings across all 25 species in India, and a **Go There** button that opens Google Maps.
-- **Wildlife-Safe Sightings:** You can only share a sighting from a real photo or call ID. Approximate GPS is required (area name is optional), spotter identity stays anonymous, non-sensitive coordinates are rounded (`0.05°` ≈ 5.5 km), and sensitive species never expose exact locations publicly.
+- **Wildlife-Safe Sightings:** You can only share a sighting from a real photo or call ID. GPS location is required (area name is optional), spotter identity stays anonymous, regular sightings keep their exact location for navigation, and sensitive/endangered species never expose exact locations publicly.
 - **Badges & Profiles:** Unlock original birding badges (`First Discovery`, `Feather Collector`, `Wetland Wanderer`, `Dawn Listener`, `Field Observer`, `Quiet Steward`, `Complete Field Guide`) as you explore.
 
 ---
@@ -306,7 +306,7 @@ cd web_app && npm run build
 ## Privacy & Responsible Birdwatching
 
 - We never publicly expose spotter names, emails, or user IDs on community sightings.
-- Non-sensitive coordinates are rounded (`0.05°` ≈ 5.5 km) before display.
+- Regular (non-sensitive) sightings retain their exact coordinates so birders can navigate directly via Google Maps.
 - Critically endangered species (*Spoon-billed Sandpiper*, *Great Indian Bustard*, *Indian Vulture*) store `geohash_prefix = "PROTECTED"` in DynamoDB, suppress exact coordinates, and delay user-submitted entries by 24 hours.
 - All 25 species thumbnails were fetched from **iNaturalist** with full source attribution recorded in `backend/assets/species/credits.csv`.
 
