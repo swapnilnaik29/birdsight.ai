@@ -2,7 +2,7 @@
 
 **Discover. Listen. Explore.**
 
-*Built for **Winter Hacks** by **Swapnil Naik** and **Shashwat Updhyay***
+*Built for **Winter Hacks** by **Swapnil Naik** and **Shashwat Upadhyay***
 
 We built **birdsight.ai** because winter birdwatching across India is amazing—migratory cranes at Bhigwan, shovelers at Keoladeo, rollers at Pashan Lake—but beginners constantly struggle to tell species apart or figure out what they just heard in the reeds. At the same time, sharing exact locations of endangered birds online can actually harm them.
 
