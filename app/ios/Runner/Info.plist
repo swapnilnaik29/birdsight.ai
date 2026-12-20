@@ -5,15 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>birdsight.ai</string>
-	<key>NSCameraUsageDescription</key>
-	<string>birdsight.ai uses your camera to photograph birds for visual species identification and sighting reports.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>birdsight.ai accesses your photo library so you can upload bird photographs for identification.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>birdsight.ai uses your microphone in Hear Mode to listen for and analyze bird calls.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>birdsight.ai uses your approximate location to show nearby sightings and attach regional coordinates to your observations.</string>
+	<string>App</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

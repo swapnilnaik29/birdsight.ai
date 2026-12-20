@@ -17,6 +17,14 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(":app")
+    // Ensure CameraX 1.5 has CallbackToFutureAdapter on its compile classpath.
+    if (project.name == "camera_android_camerax") {
+        project.afterEvaluate {
+            project.dependencies {
+                add("implementation", "androidx.concurrent:concurrent-futures:1.2.0")
+            }
+        }
+    }
 }
 
 tasks.register<Delete>("clean") {

@@ -1,0 +1,224 @@
+"""Image and Audio bird identification routes wrapping the existing ml/ package."""
+
+from __future__ import annotations
+
+import logging
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+
+from app.badges import evaluate_and_award_badges
+from app.database import db_session
+from app.deps import get_optional_user
+from app.ml_service import MLUnavailableError, run_audio_inference, run_image_inference
+from app.schemas import (
+    IdentifyAudioResponse,
+    IdentifyImageResponse,
+    PredictionCandidate,
+)
+from app.species_catalog import get_species_image_url
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/v1/identify", tags=["identify"])
+
+_ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+_MAX_IMAGE_BYTES = 20 * 1024 * 1024
+
+_ALLOWED_AUDIO_EXTS = {".wav", ".mp3", ".ogg", ".flac", ".m4a", ".aac", ".webm", ".3gp"}
+_MAX_AUDIO_BYTES = 50 * 1024 * 1024
+
+
+def _save_upload_to_temp(upload: UploadFile, max_bytes: int, suffix: str) -> Path:
+    data = upload.file.read(max_bytes + 1)
+    if not data:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file is empty.",
+        )
+    if len(data) > max_bytes:
+        limit_mb = max_bytes // (1024 * 1024)
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"Uploaded file exceeds the {limit_mb} MB limit.",
+        )
+    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
+    try:
+        tmp.write(data)
+        tmp.flush()
+    finally:
+        tmp.close()
+    return Path(tmp.name)
+
+
+@router.post("/image", response_model=IdentifyImageResponse)
+def identify_image_endpoint(
+    file: UploadFile = File(...),
+) -> IdentifyImageResponse:
+    """Classify a bird photograph using BioCLIP 2 + LogisticRegression from ml/."""
+    filename = file.filename or "upload.jpg"
+    suffix = Path(filename).suffix.lower() or ".jpg"
+    if suffix not in _ALLOWED_IMAGE_EXTS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported image format '{suffix}'. Allowed: {sorted(_ALLOWED_IMAGE_EXTS)}",
+        )
+
+    tmp_path = _save_upload_to_temp(file, _MAX_IMAGE_BYTES, suffix)
+    try:
+        raw = run_image_inference(tmp_path)
+    except MLUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        logger.exception("Image inference failed")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Image identification failed on the server.",
+        ) from exc
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+    # Only show species that exist in the 25-species Birddex.
+    in_dex = [
+        item
+        for item in raw.get("top3", [])
+        if item.get("in_collection", True) and item.get("species_code")
+    ]
+    top1_raw = raw.get("top1")
+    if top1_raw and (not top1_raw.get("in_collection", True) or not top1_raw.get("species_code")):
+        top1_raw = in_dex[0] if in_dex else None
+
+    if top1_raw is None:
+        return IdentifyImageResponse(
+            source="image",
+            top1=None,
+            top3=[],
+            confidence=0.0,
+            status="no_detection",
+            confidence_tier="not_sure",
+            verified=False,
+            sensitive=False,
+            model_name=raw["model_name"],
+            latency_ms=float(raw.get("latency_ms", 0.0)),
+            message="No supported Birddex species matched this photo.",
+        )
+
+    top1 = PredictionCandidate(
+        **top1_raw,
+        image_url=get_species_image_url(top1_raw["species_code"]),
+    )
+    return IdentifyImageResponse(
+        source="image",
+        top1=top1,
+        top3=[top1],
+        confidence=float(top1.confidence),
+        status=raw["status"],
+        confidence_tier=raw.get("confidence_tier", "not_sure"),
+        verified=False,
+        sensitive=bool(top1.sensitive),
+        model_name=raw["model_name"],
+        latency_ms=float(raw.get("latency_ms", 0.0)),
+        message=raw.get("message"),
+    )
+
+
+@router.post("/audio", response_model=IdentifyAudioResponse)
+def identify_audio_endpoint(
+    file: UploadFile = File(...),
+    current_user: dict | None = Depends(get_optional_user),
+) -> IdentifyAudioResponse:
+    """Analyze a bird-call audio clip using BirdNET 3.0 from ml/.
+
+    Returns multiple candidate cards so recordings with overlapping calls are
+    presented honestly as separate possible detections.
+    """
+    filename = file.filename or "recording.wav"
+    suffix = Path(filename).suffix.lower() or ".wav"
+    if suffix not in _ALLOWED_AUDIO_EXTS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported audio format '{suffix}'. Allowed: {sorted(_ALLOWED_AUDIO_EXTS)}",
+        )
+
+    tmp_path = _save_upload_to_temp(file, _MAX_AUDIO_BYTES, suffix)
+    try:
+        raw = run_audio_inference(tmp_path)
+    except MLUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        logger.exception("Audio inference failed")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Audio identification failed on the server.",
+        ) from exc
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+    details = raw.get("details") or {}
+    best_win = details.get("best_window")
+    candidates: list[PredictionCandidate] = []
+    for item in raw.get("top3", []):
+        # Only show detections that belong to the 25-species Birddex.
+        code = item.get("species_code")
+        if not item.get("in_collection", False) or not code:
+            continue
+        candidates.append(
+            PredictionCandidate(
+                **item,
+                time_window_s=best_win if len(candidates) == 0 and best_win else None,
+                image_url=get_species_image_url(code),
+            )
+        )
+    top1 = candidates[0] if candidates else None
+    effective_status = raw["status"] if top1 is not None else "no_detection"
+    effective_message = (
+        raw.get("message")
+        if top1 is not None
+        else "No supported Birddex species detected in this recording."
+    )
+
+    newly_awarded: list[dict] = []
+    if current_user is not None:
+        now = datetime.now(timezone.utc).isoformat()
+        with db_session() as conn:
+            conn.execute(
+                """
+                INSERT INTO hear_sessions (user_id, status, candidate_count, created_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (current_user["id"], raw["status"], len(candidates), now),
+            )
+            newly_awarded = evaluate_and_award_badges(conn, current_user["id"])
+
+    return IdentifyAudioResponse(
+        source="audio",
+        candidates=candidates,
+        top1=top1,
+        confidence=float(top1.confidence) if top1 else 0.0,
+        status=effective_status,
+        confidence_tier=raw.get("confidence_tier", "not_sure") if top1 else "not_sure",
+        verified=False,
+        sensitive=any(c.sensitive for c in candidates),
+        model_name=raw["model_name"],
+        latency_ms=float(raw.get("latency_ms", 0.0)),
+        message=effective_message,
+        details=details,
+        newly_awarded_badges=newly_awarded,
+    )

@@ -83,3 +83,12 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+
+# Local docs & prompts (kept local, not pushed)
+technical.md
+birdsight_antigravity_prompt.md
+
+# Local SQLite database runtime files
+backend/data/*.db
+backend/data/*.db-wal
+backend/data/*.db-shm
