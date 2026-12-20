@@ -102,24 +102,50 @@ class ApiClient {
     );
   }
 
-  identifyImage(file: File) {
-    const fd = new FormData();
-    fd.append('file', file);
-    return this.request<IdentificationResponse>('/api/v1/identify/image', {
-      method: 'POST',
-      headers: this.headers(false),
-      body: fd,
-    });
+  private async pollInferenceJob(jobId: string, source: string): Promise<IdentificationResponse> {
+    for (let attempt = 0; attempt < 60; attempt++) {
+      await new Promise((r) => setTimeout(r, 1000));
+      const job = await this.request<{
+        status: string;
+        result?: IdentificationResponse | null;
+        error?: string | null;
+      }>(`/api/v1/identify/jobs/${jobId}`, { headers: this.headers(false) });
+      if (job.status === 'completed' && job.result) {
+        return job.result;
+      }
+      if (job.status === 'failed') {
+        throw new Error(job.error || `Could not complete ${source} identification.`);
+      }
+    }
+    throw new Error('Identification is taking longer than expected. Please try again.');
   }
 
-  identifyAudio(blob: Blob, filename = 'recording.webm') {
+  async identifyImage(file: File): Promise<IdentificationResponse> {
     const fd = new FormData();
-    fd.append('file', blob, filename);
-    return this.request<IdentificationResponse>('/api/v1/identify/audio', {
+    fd.append('file', file);
+    const queued = await this.request<{ job_id?: string }>('/api/v1/identify/image/async', {
       method: 'POST',
       headers: this.headers(false),
       body: fd,
     });
+    if (queued.job_id) {
+      return this.pollInferenceJob(queued.job_id, 'photo');
+    }
+    return queued as unknown as IdentificationResponse;
+  }
+
+  async identifyAudio(blob: Blob, filename = 'recording.webm'): Promise<IdentificationResponse> {
+    const fd = new FormData();
+    fd.append('file', blob, filename);
+    const queued = await this.request<{ job_id?: string }>('/api/v1/identify/audio/async', {
+      method: 'POST',
+      headers: this.headers(false),
+      body: fd,
+    });
+    if (queued.job_id) {
+      return this.pollInferenceJob(queued.job_id, 'audio');
+    }
+    return queued as unknown as IdentificationResponse;
   }
 
   fetchSightings() {

@@ -12,7 +12,7 @@ RUN apt-get update \
 
 COPY backend/requirements.txt /tmp/backend-req.txt
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r /tmp/backend-req.txt "birdnet>=0.2.0" soundfile \
+    && pip install --no-cache-dir -r /tmp/backend-req.txt "birdnet>=0.2.0" soundfile pillow tqdm \
     && rm -f /tmp/backend-req.txt
 
 COPY backend /app/backend

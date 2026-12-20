@@ -60,7 +60,7 @@ class BirdSightApiClient {
 
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
-      return await action().timeout(const Duration(seconds: 30));
+      return await action().timeout(const Duration(seconds: 90));
     } on ApiException {
       rethrow;
     } on TimeoutException {
@@ -193,10 +193,42 @@ class BirdSightApiClient {
         await _handleResponse(res);
       });
 
+  Future<IdentificationResponse> _pollInferenceJob(
+    String jobId, {
+    required String source,
+  }) async {
+    const maxAttempts = 60;
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      final res = await _client.get(
+        _uri('/api/v1/identify/jobs/$jobId'),
+        headers: _headers(),
+      );
+      final body = await _handleResponse(res);
+      final status = body['status']?.toString() ?? 'pending';
+      if (status == 'completed') {
+        final rawResult = body['result'];
+        if (rawResult is Map<String, dynamic>) {
+          return IdentificationResponse.fromJson(rawResult);
+        }
+        throw ApiException('Identification finished without a result payload.');
+      }
+      if (status == 'failed') {
+        throw ApiException(
+          body['error']?.toString() ??
+              'Could not complete $source identification. Please try again.',
+        );
+      }
+    }
+    throw ApiException(
+      'Identification is taking longer than expected. Please try again.',
+    );
+  }
+
   Future<IdentificationResponse> identifyImage(String filePath) =>
       _guard(() async {
-        final req =
-            http.MultipartRequest('POST', _uri('/api/v1/identify/image'));
+        final req = http.MultipartRequest(
+            'POST', _uri('/api/v1/identify/image/async'));
         if (token != null && token!.isNotEmpty) {
           req.headers['Authorization'] = 'Bearer $token';
         }
@@ -204,13 +236,17 @@ class BirdSightApiClient {
         final streamed = await _client.send(req);
         final res = await http.Response.fromStream(streamed);
         final body = await _handleResponse(res);
-        return IdentificationResponse.fromJson(body);
+        final jobId = body['job_id']?.toString();
+        if (jobId == null || jobId.isEmpty) {
+          return IdentificationResponse.fromJson(body);
+        }
+        return _pollInferenceJob(jobId, source: 'photo');
       });
 
   Future<IdentificationResponse> identifyAudio(String filePath) =>
       _guard(() async {
-        final req =
-            http.MultipartRequest('POST', _uri('/api/v1/identify/audio'));
+        final req = http.MultipartRequest(
+            'POST', _uri('/api/v1/identify/audio/async'));
         if (token != null && token!.isNotEmpty) {
           req.headers['Authorization'] = 'Bearer $token';
         }
@@ -218,7 +254,11 @@ class BirdSightApiClient {
         final streamed = await _client.send(req);
         final res = await http.Response.fromStream(streamed);
         final body = await _handleResponse(res);
-        return IdentificationResponse.fromJson(body);
+        final jobId = body['job_id']?.toString();
+        if (jobId == null || jobId.isEmpty) {
+          return IdentificationResponse.fromJson(body);
+        }
+        return _pollInferenceJob(jobId, source: 'audio');
       });
 
   Future<List<SightingRecord>> fetchCommunitySightings() => _guard(() async {

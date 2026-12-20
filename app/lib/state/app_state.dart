@@ -7,10 +7,10 @@ import '../services/api_client.dart';
 const String _kBaseUrlKey = 'birdsight_api_base_url';
 const String _kTokenKey = 'birdsight_auth_token';
 
-/// Configurable via `--dart-define=API_BASE_URL=http://<LAN-IP>:8000` or in-app settings.
+/// Default local LAN backend URL (still overridable via `--dart-define=API_BASE_URL=...` or Settings).
 const String kDefaultApiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
-  defaultValue: 'http://10.0.2.2:8000',
+  defaultValue: 'http://192.168.1.4:8000',
 );
 
 final sharedPrefsProvider = Provider<SharedPreferences>((ref) {

@@ -6,7 +6,10 @@ services:
     ports:
       - "127.0.0.1:4566:4566"
     environment:
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-test}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-test}
       - AWS_DEFAULT_REGION=${AWS_REGION:-ap-south-1}
+      - AWS_REGION=${AWS_REGION:-ap-south-1}
       - LOCALSTACK_AUTH_TOKEN=${LOCALSTACK_AUTH_TOKEN:-}
       - SERVICES=s3,dynamodb,sqs,sns,events,secretsmanager,kms,ssm,stepfunctions,lambda,iam,apigateway,cloudwatch,logs
       - DEBUG=0
@@ -17,7 +20,7 @@ services:
       - ./backend/assets/species:/opt/birdsight/species:ro
       - ./ml/models:/opt/birdsight/models:ro
     healthcheck:
-      test: ["CMD", "curl", "-sf", "http://localhost:4566/_localstack/health"]
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4566/_localstack/health')"]
       interval: 10s
       timeout: 5s
       retries: 10
