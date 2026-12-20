@@ -84,6 +84,10 @@ __pycache__/
 .venv/
 venv/
 
+# Node / React web app
+node_modules/
+web_app/dist/
+
 # Local docs & prompts (kept local, not pushed)
 technical.md
 birdsight_antigravity_prompt.md
