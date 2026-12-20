@@ -383,3 +383,13 @@ def test_identify_returns_503_when_ml_unavailable(client: TestClient):
         )
     assert resp.status_code == 503
     assert "Model not ready" in resp.json()["detail"]
+
+
+def test_identify_audio_rejects_over_10_seconds(client: TestClient):
+    with patch("app.routers.identify._probe_audio_duration_s", return_value=12.4):
+        resp = client.post(
+            "/api/v1/identify/audio",
+            files={"file": ("long.wav", b"RIFF0000WAVEfmt ", "audio/wav")},
+        )
+    assert resp.status_code == 400
+    assert "10 seconds" in resp.json()["detail"]

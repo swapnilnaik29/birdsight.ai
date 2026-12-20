@@ -28,6 +28,26 @@ _MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
 _ALLOWED_AUDIO_EXTS = {".wav", ".mp3", ".ogg", ".flac", ".m4a", ".aac", ".webm", ".3gp"}
 _MAX_AUDIO_BYTES = 50 * 1024 * 1024
+MAX_AUDIO_DURATION_SECONDS = 10.0
+
+
+def _probe_audio_duration_s(audio_path: Path) -> float | None:
+    """Best-effort audio duration probe using soundfile (falls back to wave)."""
+    try:
+        import soundfile as sf
+
+        return float(sf.info(str(audio_path)).duration)
+    except Exception:
+        pass
+    try:
+        import wave
+
+        with wave.open(str(audio_path), "rb") as wf:
+            frames = wf.getnframes()
+            rate = wf.getframerate()
+            return frames / float(rate) if rate > 0 else None
+    except Exception:
+        return None
 
 
 def _save_upload_to_temp(upload: UploadFile, max_bytes: int, suffix: str) -> Path:
@@ -150,6 +170,16 @@ def identify_audio_endpoint(
         )
 
     tmp_path = _save_upload_to_temp(file, _MAX_AUDIO_BYTES, suffix)
+    duration_s = _probe_audio_duration_s(tmp_path)
+    if duration_s is not None and duration_s > MAX_AUDIO_DURATION_SECONDS:
+        tmp_path.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Audio clip is {duration_s:.1f}s long. "
+                f"Please record up to {int(MAX_AUDIO_DURATION_SECONDS)} seconds."
+            ),
+        )
     try:
         raw = run_audio_inference(tmp_path)
     except MLUnavailableError as exc:

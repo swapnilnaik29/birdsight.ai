@@ -25,6 +25,8 @@ class HearModeScreen extends ConsumerStatefulWidget {
 
 class _HearModeScreenState extends ConsumerState<HearModeScreen>
     with SingleTickerProviderStateMixin {
+  static const int _maxRecordSeconds = 10;
+
   final AudioRecorder _recorder = AudioRecorder();
   late final AnimationController _waveCtrl;
   _HearPhase _phase = _HearPhase.idle;
@@ -73,7 +75,14 @@ class _HearModeScreenState extends ConsumerState<HearModeScreen>
       _elapsedSeconds = 0;
       _timer?.cancel();
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() => _elapsedSeconds++);
+        if (!mounted) return;
+        final next = _elapsedSeconds + 1;
+        if (next >= _maxRecordSeconds) {
+          setState(() => _elapsedSeconds = _maxRecordSeconds);
+          _stopAndAnalyze();
+        } else {
+          setState(() => _elapsedSeconds = next);
+        }
       });
       if (!mounted) return;
       final reduceMotion =
@@ -225,7 +234,20 @@ class _HearModeScreenState extends ConsumerState<HearModeScreen>
                 ),
                 if (isListening) ...[
                   const SizedBox(height: AppTokens.space2),
-                  StatusPill.confident('Recording • ${_elapsedSeconds}s'),
+                  StatusPill.confident(
+                      'Recording • ${_elapsedSeconds}s / ${_maxRecordSeconds}s'),
+                  const SizedBox(height: AppTokens.space2),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+                    child: LinearProgressIndicator(
+                      value: (_elapsedSeconds / _maxRecordSeconds).clamp(0.0, 1.0),
+                      minHeight: 6,
+                      backgroundColor: AppColors.frost,
+                      valueColor: const AlwaysStoppedAnimation(
+                        AppColors.arcticTeal,
+                      ),
+                    ),
+                  ),
                 ],
                 const SizedBox(height: AppTokens.space5),
                 SizedBox(
