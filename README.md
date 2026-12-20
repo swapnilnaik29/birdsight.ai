@@ -2,35 +2,42 @@
 
 **Discover. Listen. Explore.**
 
-birdsight.ai is a locally runnable AI-powered winter birdwatching companion focused on India. It combines visual bird identification, multi-candidate bird-call listening (**Hear Mode**), a personal 25-species field guide (**Birddex**), field badges, and privacy-safe community sightings across a Flutter mobile app, FastAPI backend, and the existing `ml/` inference package.
+birdsight.ai is an India-focused winter birdwatching companion with a Flutter mobile app (`app/`), React web app (`web_app/`), FastAPI backend (`backend/`), trained ML models (`ml/`), and **AWS / LocalStack-ready infrastructure** (`infrastructure/`).
+
+The app supports **two operating modes** controlled by `AWS_MODE`:
+- **`AWS_MODE=local` (default):** Runs completely locally with SQLite, local filesystem thumbnails, local `.env` JWT secret, and synchronous in-process ML inference. **No LocalStack or AWS account required.**
+- **`AWS_MODE=localstack` / `aws`:** Activates boto3 abstractions for DynamoDB, S3, SQS, SNS, EventBridge, Step Functions, Lambda, Secrets Manager, KMS, SSM, API Gateway, CloudWatch, and CloudWatch Logs.
 
 ---
 
-## Feature Overview & User Flows
+## Architecture Diagram
 
-1. **Authentication (Local SQLite)**
-   - Sign up, log in, log out, and persistent session restore.
-   - Passwords are salted and hashed with stdlib `scrypt` (`hashlib.scrypt`); password hashes are never returned by any endpoint.
-2. **Home Dashboard**
-   - Personalized greeting, quick actions for **Identify (Camera)**, **Hear Mode**, and **Explore**.
-   - Animated Birddex discovery progress (`discovered / 25`), **Winter Field Picks**, **Birds Near You** (auto-refreshes when new sightings are shared), and **Recent Discoveries** with real bird photos.
-3. **Visual Bird Identification (In-App Camera + Gallery)**
-   - Opens a built-in in-app camera (flash toggle, camera switch) and automatically saves captured photos to your device Gallery (`birdsight.ai` album).
-   - Displays only supported **Birddex** matches with the species photo, confidence badge, Birddex info, **Save to Birddex**, and **Share Sighting** actions (no raw model names or ranked alternatives in the UI).
-4. **Hear Mode (Multi-Bird Call Predictions)**
-   - Records audio via the microphone (requested only when starting Hear Mode) with a subtle waveform animation respecting reduced-motion settings.
-   - Shows each detected Birddex species in its own bounded card with real thumbnail photo, match score, time window (when available), **Save to Birddex**, and **Share Sighting** actions.
-5. **Birddex (25-Species Field Guide)**
-   - Searchable, filterable, responsive grid containing all **25 species** from `ml/configs/species.yaml` with real thumbnails served from `backend/assets/species/`.
-   - **Photo/Audio-only discovery**: species unlock only when identified from a real photo or call (no manual "Mark as Discovered" button).
-   - Wikipedia-style species pages with **About this bird**, **Habitat & where to look**, **Origin**, **Migration**, sensitivity protection notices, and quick Identify/Listen buttons.
-6. **Explore & Community Sightings (Pan-India Map)**
-   - Interactive map defaulting to **Topology** (`Esri World Topo`) with a **Satellite** toggle (`Esri World Imagery`), nearby-first centering, full pinch-to-zoom across India, and a list-only offline fallback.
-   - Real bird thumbnails inside map markers; tapping any marker opens a popup with thumbnail, location details, distance from you, **Birddex** info, and **Go There** (opens Google Maps).
-   - Pre-seeded with **68 habitat reference sightings covering all 25 species** across India (with sensitive species locations protected).
-   - **Strict sighting rules**: sightings must originate from a photo or audio ID, **approximate GPS is required**, and the area name is optional.
-7. **Profile & Field Badges**
-   - Personal stats, earned and in-progress badges evaluated from `backend/app/badges.py`, local server URL configuration, and logout.
+```mermaid
+flowchart LR
+    Mobile["Flutter Mobile App (app/)"] --> APIGW["API Gateway (birdsight-api)"]
+    Web["React Web App (web_app/)"] --> APIGW
+    APIGW --> API["FastAPI Backend (EC2 / Docker)"]
+    API --> DDB["DynamoDB (or SQLite local)"]
+    API --> S3["S3 Storage (or local disk)"]
+    API --> SM["Secrets Manager & SSM"]
+    API --> SQS_I["SQS: birdsight-image-inference"]
+    API --> SQS_A["SQS: birdsight-audio-inference"]
+    SQS_I --> W_I["Image Worker (BioCLIP 2 + logreg)"]
+    SQS_A --> W_A["Audio Worker (BirdNET 3.0 ONNX)"]
+    SQS_I -. max 3 retries .-> DLQ_I["Image DLQ"]
+    SQS_A -. max 3 retries .-> DLQ_A["Audio DLQ"]
+    W_I --> DDB
+    W_A --> DDB
+    W_I --> EB["EventBridge (birdsight-events)"]
+    W_A --> EB
+    EB --> SNS["SNS (birdsight-ops-alerts)"]
+    DLQ_I --> LMB["Lambda Event Handler"]
+    DLQ_A --> LMB
+    LMB --> SNS
+    API --> CW["CloudWatch Metrics & Logs"]
+    W_I --> CW
+    W_A --> CW
+```
 
 ---
 
@@ -38,132 +45,144 @@ birdsight.ai is a locally runnable AI-powered winter birdwatching companion focu
 
 ```text
 birdsight.ai/
-├── app/                         # Flutter mobile application (Dart, Riverpod)
-│   ├── lib/
-│   │   ├── core/theme/          # Single source of truth tokens (UI Design Philosophy v1.1)
-│   │   ├── core/widgets/        # StatusPill, SpeciesVisualTile, ShareSightingSheet
-│   │   ├── models/              # Typed Dart models
-│   │   ├── services/            # Configurable LAN HTTP API client
-│   │   ├── state/               # Riverpod providers
-│   │   └── screens/             # Auth, Home, Identify, InAppCamera, Hear Mode, Birddex, Detail, Explore, Profile
-│   └── test/                    # Flutter widget & parsing tests
-├── backend/                     # FastAPI local LAN server + SQLite
-│   ├── assets/species/          # 25 real bird thumbnails + credits.csv
-│   ├── app/
-│   │   ├── config.py            # Env-backed configuration (.env.example provided)
-│   │   ├── database.py          # SQLite schema initialization & idempotent seeding
-│   │   ├── security.py          # scrypt password hashing + JWT tokens
-│   │   ├── species_catalog.py   # 25 species from ml/configs/species.yaml + field notes/origin/migration
-│   │   ├── seed_india.py        # Pan-India habitat sightings for all 25 species
-│   │   ├── badges.py            # Badge rules & deduplicated awarding
-│   │   ├── privacy.py           # Coordinate rounding & sensitive-species suppression/delay
-│   │   ├── ml_service.py        # Clean wrapper around birdsight_ml.service
-│   │   └── routers/             # auth, species, birddex, identify, sightings, profile
-│   ├── tests/                   # pytest suite
-│   └── .env.example
-└── ml/                          # ML package, configs, and trained image head
-    ├── configs/species.yaml
-    ├── configs/audio_species_map.yaml
-    ├── configs/config.yaml
-    ├── models/image_head.joblib # Trained 25-class LogisticRegression head
-    ├── src/birdsight_ml/        # BioCLIP 2 image & BirdNET 3.0 audio predictors
-    ├── reports/                 # Evaluation metrics & plots
-    └── tests/                   # ML unit tests
+├── app/                         # Flutter mobile app (Dart, Riverpod)
+├── web_app/                     # React + TypeScript + Vite web app
+├── backend/
+│   ├── app/                     # FastAPI routes, auth, species catalog, privacy, badges
+│   ├── assets/species/          # 25 bird thumbnails + credits.csv
+│   ├── services/
+│   │   ├── aws/                 # config, boto3 clients, secrets/SSM, telemetry, events
+│   │   ├── storage/             # StorageBackend (LocalStorageBackend / S3StorageBackend)
+│   │   ├── database/            # DataRepository (SQLite / DynamoDB + geohash)
+│   │   └── inference/           # SQS queues, image/audio workers, Lambda handler
+│   └── tests/                   # Unit + LocalStack integration tests
+├── ml/                          # BioCLIP 2 + image_head.joblib & BirdNET 3.0 ONNX
+├── infrastructure/
+│   ├── cloudformation/          # security, storage, dynamodb, messaging, monitoring, api-gateway, main
+│   ├── docker/                  # Dockerfile.backend, Dockerfile.image-worker, Dockerfile.audio-worker
+│   └── localstack/init/         # 7 idempotent LocalStack initialization scripts (01–07)
+├── docker-compose.yml           # Profiles: localstack, workers, full
+├── .env.example                 # Full environment variable reference
+└── README.md
 ```
 
 ---
 
-## Exact 25 Supported Bird Species (`ml/configs/species.yaml`)
+## AWS Services & LocalStack Readiness
 
-| # | `species_code` | Common Name | Scientific Name | Call ID | Sensitive |
-|---:|---|---|---|---|---|
-| 1 | `demoiselle_crane` | Demoiselle Crane | *Grus virgo* | Yes | No |
-| 2 | `northern_shoveler` | Northern Shoveler | *Spatula clypeata* | Yes | No |
-| 3 | `ruddy_shelduck` | Ruddy Shelduck | *Tadorna ferruginea* | Yes | No |
-| 4 | `mallard_duck` | Mallard | *Anas platyrhynchos* | Yes | No |
-| 5 | `teal_duck` | Common Teal | *Anas crecca* | Yes | No |
-| 6 | `glossy_ibis` | Glossy Ibis | *Plegadis falcinellus* | Yes | No |
-| 7 | `asian_openbill_stork` | Asian Openbill | *Anastomus oscitans* | Yes | No |
-| 8 | `lesser_adjutant` | Lesser Adjutant | *Leptoptilos javanicus* | No (photo-only) | No |
-| 9 | `dalmatian_pelican` | Dalmatian Pelican | *Pelecanus crispus* | Yes | No |
-| 10 | `spoon_biled_sandpiper` | Spoon-billed Sandpiper | *Calidris pygmaea* | Yes | **Yes** |
-| 11 | `bar_tailed_godwit` | Bar-tailed Godwit | *Limosa lapponica* | Yes | No |
-| 12 | `grey_plover` | Grey Plover | *Pluvialis squatarola* | Yes | No |
-| 13 | `dunlin` | Dunlin | *Calidris alpina* | Yes | No |
-| 14 | `black_necked_grebe` | Black-necked Grebe | *Podiceps nigricollis* | Yes | No |
-| 15 | `squacco_heron` | Squacco Heron | *Ardeola ralloides* | Yes | No |
-| 16 | `chinese_pond_heron` | Chinese Pond Heron | *Ardeola bacchus* | Yes | No |
-| 17 | `white_breasted_waterhen` | White-breasted Waterhen | *Amaurornis phoenicurus* | Yes | No |
-| 18 | `himalayan_bluetail` | Himalayan Bluetail | *Tarsiger rufilatus* | Yes | No |
-| 19 | `forest_wagtail` | Forest Wagtail | *Dendronanthus indicus* | Yes | No |
-| 20 | `barn_swallow` | Barn Swallow | *Hirundo rustica* | Yes | No |
-| 21 | `hoopoes` | Eurasian Hoopoe | *Upupa epops* | Yes | No |
-| 22 | `indian_roller` | Indian Roller | *Coracias benghalensis* | Yes | No |
-| 23 | `asian_green_bee_eater` | Green Bee-eater | *Merops orientalis* | Yes | No |
-| 24 | `indian_bustard` | Great Indian Bustard | *Ardeotis nigriceps* | No (photo-only) | **Yes** |
-| 25 | `indian_vulture` | Indian Vulture | *Gyps indicus* | Yes | **Yes** |
+*(Excluded by design: Cognito, RDS, ECS, ECR, SageMaker, SES, CloudFront.)*
+
+| Service | Resource Name | Role | LocalStack Support Status |
+|---|---|---|---|
+| API Gateway | `birdsight-api` | Proxy entry point to FastAPI (supports multipart) | Prepared (Community REST v1; not yet tested live) |
+| Lambda | `services/inference/lambda_handler.py` | Lightweight EventBridge / DLQ alerts | Prepared (unit tested with mocks) |
+| SQS | `birdsight-{image,audio}-inference` + DLQs | Async ML queues with redrive policy | Prepared (unit tested with mocks) |
+| SNS | `birdsight-ops-alerts` | Worker failure & DLQ notifications | Prepared (unit tested with mocks) |
+| Step Functions | `birdsight-inference-workflow` | Orchestrates async job validation & dispatch | Prepared (Community basic; not yet tested live) |
+| EventBridge | `birdsight-events` | `NewSighting`, `NewDiscovery`, `InferenceCompleted`, `InferenceFailed` | Prepared (unit tested with mocks) |
+| EC2 | `infrastructure/docker/*` | Deployment target for backend & ML worker containers | **Note:** Community LocalStack EC2 is mock-only; use Docker Compose locally |
+| IAM | `birdsight-{backend,worker}-role-*` | Least-privilege service policies | Prepared in CloudFormation |
+| Secrets Manager | `birdsight/jwt-secret` | HS256 JWT signing secret | Prepared with env fallback |
+| KMS | `alias/birdsight-*` | Encryption key for Secrets Manager & S3 | Prepared (partial in Community, full in Pro) |
+| S3 | `birdsight-storage` | Species images, uploads, model assets, exports | Prepared (unit tested with mocks) |
+| DynamoDB | `birdsight-{users,discoveries,sightings,hear-sessions,user-badges,inference-jobs}` | App persistence + geohash GSI | Prepared (unit tested with mocks) |
+| CloudFormation | `infrastructure/cloudformation/*.yaml` | Modular IaC stacks | Prepared (YAML syntax validated) |
+| SSM | `/birdsight/*` | Runtime app parameters | Prepared with local defaults |
+| CloudWatch | `BirdSightAI` namespace | Request, latency, failure, DLQ alarms | Prepared (no-op in local mode) |
+| CloudWatch Logs | `/birdsight/{backend,image-worker,audio-worker}` | Structured JSON logs with `correlation_id` | Prepared (stdout JSON in AWS mode) |
 
 ---
 
-## ML Integration Status
+## Key Architecture Flows
 
-- **Image pipeline (`bioclip-2 + logreg`)**: **Ready** (`ml/models/image_head.joblib`, `open_clip_torch`, `torch`, `scikit-learn 1.9.1` installed; 25/25 class parity verified).
-- **Audio pipeline (`birdnet-3.0-onnx`)**: **Ready** (`birdnet 1.7.0`, `soundfile 0.14.0`, and `ml/configs/audio_species_map.yaml` ready; 23/25 species supported, 2 photo-only).
-- Live readiness is reported at `GET /health`.
-- Classification API endpoints filter responses so only species in the 25-species **Birddex** are returned to the app.
+### Authentication
+- Keeps FastAPI HS256 JWT + stdlib `scrypt` salted password hashing (no Cognito).
+- In `AWS_MODE=local`, JWT secret comes from `JWT_SECRET` / `BIRDSIGHT_SECRET_KEY`.
+- In `AWS_MODE=localstack|aws`, JWT secret is fetched from **Secrets Manager** (`birdsight/jwt-secret`).
+
+### Image & Audio Inference
+- **Synchronous endpoints (preserved):** `POST /api/v1/identify/image` and `POST /api/v1/identify/audio` (10-second audio limit enforced on both frontend and backend).
+- **Asynchronous endpoints (new):** `POST /api/v1/identify/image/async`, `POST /api/v1/identify/audio/async` (`202 Accepted` with `job_id`), and `GET /api/v1/identify/jobs/{job_id}`.
+- **Persistent Workers:** `services/inference/image_worker.py` and `services/inference/audio_worker.py` load BioCLIP 2 / BirdNET 3.0 **once at startup**, poll SQS, update job status, emit CloudWatch metrics, EventBridge events, and SNS failure alerts.
+
+### S3 Object Key Layout
+- `species/<species_code>.jpg` — 25 curated species thumbnails
+- `uploads/images/<job_id>.<ext>` — user identification photos (lifecycle expiry 30 days)
+- `uploads/audio/<job_id>.<ext>` — user recordings (max 10s, lifecycle expiry 30 days)
+- `models/image_head.joblib` — trained 25-class LogisticRegression head
+- `exports/` — reserved for future exports
+
+### Privacy & Wildlife Protection
+- Exact GPS coordinates for the 3 sensitive species (`spoon_biled_sandpiper`, `indian_bustard`, `indian_vulture`) are **never** exposed publicly.
+- In DynamoDB, sensitive sightings store `geohash_prefix = "PROTECTED"` and omit public `approx_latitude`/`approx_longitude`.
+- Non-sensitive coordinates are rounded to `0.05°` (~5.5 km). Spotter identity is always anonymous.
 
 ---
 
-## Local LAN Setup
+## Running Locally (Mode A: No LocalStack Required)
 
-### Prerequisites
-- Python **3.11+**
-- Flutter **3.35+** (Dart **3.9+**)
-- Phone and computer on the **same Wi-Fi/LAN**
-
-### 1. Start the FastAPI Backend
 ```powershell
+# 1. Backend API (SQLite + local thumbnails + live ML)
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --app-dir backend
-```
-Health check: `http://<LAN-IP>:8000/health`
 
-### 2. Run the Flutter App on Your Phone
-```powershell
+# 2. Flutter Mobile App
 cd app
 flutter pub get
-flutter run --dart-define=API_BASE_URL=http://<LAN-IP>:8000
+flutter run --dart-define=API_BASE_URL=http://<YOUR-LAN-IP>:8000
+
+# 3. React Web App
+cd web_app
+npm install
+npm run dev
 ```
-You can change the backend URL anytime from the **Log In** screen or **Profile → Local Backend URL**.
 
 ---
 
-## Running Tests
+## Running With LocalStack Later (Mode B)
 
 ```powershell
-# ML unit tests
-$env:PYTHONPATH="ml/src"; python -m unittest discover -s ml/tests -v
+cp .env.example .env
+# Edit .env: set AWS_MODE=localstack
 
-# Backend API, database, privacy, badge & ML boundary tests
-pytest backend/tests -v
+# Start LocalStack (runs init scripts 01–07 automatically)
+docker compose --profile localstack up -d
 
-# Flutter static analysis & widget tests
-cd app
-flutter analyze
-flutter test
+# Start backend + ML workers
+docker compose --profile full up -d --build
+```
+
+Run LocalStack integration tests once LocalStack is up:
+
+```powershell
+$env:RUN_LOCALSTACK_TESTS="1"
+$env:AWS_MODE="localstack"
+$env:LOCALSTACK_ENDPOINT="http://localhost:4566"
+pytest backend/tests/test_localstack_integration.py -v
 ```
 
 ---
 
-## Privacy & Responsible-Sighting Safeguards
+## Deploying to Real AWS (Future EC2)
 
-- AI predictions are labeled as unverified and never auto-published publicly.
-- Community sightings omit all spotter identity (`user_id`, `display_name`, `email`).
-- Non-sensitive coordinates are rounded to `0.05°` (~5.5 km) before public display.
-- Sightings of the 3 sensitive species (`spoon_biled_sandpiper`, `indian_bustard`, `indian_vulture`) suppress coordinates, generalize the label to *"Region protected (sensitive species)"*, and delay user-submitted entries by 24 hours.
-- Badges reward mindful discovery, listening, and stewardship — never revealing sensitive nests or disturbing wildlife.
+1. Provision stacks in `infrastructure/cloudformation/` (`security`, `storage`, `dynamodb`, `messaging`, `monitoring`, `api-gateway`, or via `main.yaml`).
+2. Store the real JWT signing key in Secrets Manager (`birdsight/jwt-secret`).
+3. Upload `ml/models/image_head.joblib` and `backend/assets/species/*` to S3.
+4. Build and run `Dockerfile.backend`, `Dockerfile.image-worker`, and `Dockerfile.audio-worker` on EC2 instances attached to `birdsight-backend-role-*` and `birdsight-worker-role-*` with `AWS_MODE=aws` (no access keys needed).
 
 ---
 
-## Image Attribution
+## Running Tests & Validation
 
-All 25 species thumbnail photos in `backend/assets/species/` were fetched from **iNaturalist** with source pages, attribution, and license details recorded in `backend/assets/species/credits.csv`.
+```powershell
+# Backend unit + mocked AWS tests (LocalStack integration tests skip safely)
+pytest backend/tests -v
+
+# Flutter checks
+cd app && flutter analyze && flutter test
+
+# React web build
+cd web_app && npm run build
+
+# Docker Compose validation
+docker compose config -q
+```
