@@ -7,6 +7,7 @@ services:
       - "127.0.0.1:4566:4566"
     environment:
       - AWS_DEFAULT_REGION=${AWS_REGION:-ap-south-1}
+      - LOCALSTACK_AUTH_TOKEN=${LOCALSTACK_AUTH_TOKEN:-}
       - SERVICES=s3,dynamodb,sqs,sns,events,secretsmanager,kms,ssm,stepfunctions,lambda,iam,apigateway,cloudwatch,logs
       - DEBUG=0
       - PERSISTENCE=1
